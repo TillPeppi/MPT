@@ -24,9 +24,7 @@ services:
         fromDatabase:
           name: mpt-db
           property: connectionString
-      # Next.js (Vercel) ruft die API serverseitig auf, ohne Origin-Header.
-      - key: ALLOWED_ORIGINS
-        value: ""
+      # ALLOWED_ORIGINS bleibt leer: Next.js (Vercel) ruft die API serverseitig auf, ohne Origin-Header.
       - key: TZ_STUDIO
         value: Europe/Berlin
 
