@@ -43,6 +43,7 @@ function CheckupForm({ initial, props, onDone }: { initial: CheckUp | null; prop
   const [draft, setDraft] = useState<MeasureDraft>(blankMeasure);
   const [screen, setScreen] = useState<CheckUp["screen"]>(initial?.screen ?? {});
   const [note, setNote] = useState(initial?.note ?? "");
+  const [customerNote, setCustomerNote] = useState(initial?.customerNote ?? "");
   const [planId, setPlanId] = useState<string>(initial?.planId ?? "");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -83,7 +84,7 @@ function CheckupForm({ initial, props, onDone }: { initial: CheckUp | null; prop
         const m = await adminApi<{ id: string }>("POST", `/api/admin/members/${memberId}/measurements`, measureToPayload({ ...draft, date }));
         measurementId = m.id;
       }
-      await adminApi("POST", `/api/admin/members/${memberId}/checkups`, { id: initial?.id, date, measurementId, planId: planId || current?.id || null, screen, note });
+      await adminApi("POST", `/api/admin/members/${memberId}/checkups`, { id: initial?.id, date, measurementId, planId: planId || current?.id || null, screen, note, customerNote });
       toast.success("Check-up gespeichert.");
       setDirty(false);
       router.refresh();
@@ -112,7 +113,7 @@ function CheckupForm({ initial, props, onDone }: { initial: CheckUp | null; prop
 
   return (
     <div className="adm-form wide">
-      <p className="hint">Check-up-Notizen sind intern. Der Kunde sieht nur die Messwerte (im Bereich Messungen).</p>
+      <p className="hint">Der Kunde sieht in der App das Screen-Ergebnis (welche Punkte auffällig sind), die Messwerte und die „Notiz für den Kunden“. Die Notizen pro Punkt und die interne Notiz bleiben intern.</p>
       <div className="adm-row">
         <div className="adm-field">
           <label htmlFor="cu-d">Datum</label>
@@ -252,6 +253,11 @@ function CheckupForm({ initial, props, onDone }: { initial: CheckUp | null; prop
           <p className="adm-empty">Seit dem letzten Check-up gibt es keine Recap-Antworten.</p>
         )}
       </section>
+
+      <div className="adm-field">
+        <label htmlFor="cu-c">Notiz für den Kunden (sichtbar in der App)</label>
+        <textarea id="cu-c" rows={3} maxLength={2000} placeholder="z. B. Super Entwicklung! Bitte vor jeder Einheit 5 Minuten Sprunggelenk mobilisieren." value={customerNote} onChange={(e) => touch(setCustomerNote)(e.target.value)} />
+      </div>
 
       <div className="adm-field">
         <label htmlFor="cu-n">Notizen zum Check-up (intern)</label>

@@ -1,6 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { adminBackend } from "./api";
 import { UPLOAD_DIR } from "./data-paths";
 
 const ROOT = path.join(process.cwd(), "public");
@@ -20,8 +21,16 @@ async function list(dir: string, urlBase: string, depth = 1): Promise<string[]> 
   return out;
 }
 
-/** Bilder für die Auswahl im Admin: hochgeladene zuerst, dann die mitgelieferten */
-export async function listImages(): Promise<string[]> {
-  const [up, base] = await Promise.all([list(UPLOAD_DIR, "/uploads", 0), list("assets/img", "/assets/img")]);
-  return [...up.sort().reverse(), ...base.filter((p) => !p.includes("logo")).sort()];
+/** Hochgeladene Bilder aus dem lokalen Upload-Ordner (Mock-Betrieb) */
+export async function listUploaded(): Promise<string[]> {
+  return (await list(UPLOAD_DIR, "/uploads", 0)).sort().reverse();
+}
+
+/**
+ * Bilder für die Auswahl im Admin: hochgeladene zuerst (Mock: lokaler Ordner, Go-API: GET /admin/images),
+ * dann die mitgelieferten aus public/assets/img.
+ */
+export async function listImages(token: string): Promise<string[]> {
+  const [up, base] = await Promise.all([adminBackend.uploadedImages(token).catch(() => [] as string[]), list("assets/img", "/assets/img")]);
+  return [...up, ...base.filter((p) => !p.includes("logo")).sort()];
 }

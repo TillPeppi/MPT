@@ -190,3 +190,9 @@
   .adm-table .hide-sm{display:none}
 }
 .adm-card .adm-bar{position:static;margin:8px 0 0;padding:12px 0 0;background:none;backdrop-filter:none;border-top:1px solid var(--line)}
+
+/* Check-in */
+.adm-ci-date input{width:auto;min-height:40px}
+.adm-ci-station{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.adm-warn p{flex-basis:100%;margin:0}

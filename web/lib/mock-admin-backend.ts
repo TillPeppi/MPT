@@ -1,9 +1,11 @@
 import "server-only";
+import { listUploaded } from "./admin-images";
 import { IS_DEMO_HOST, UPLOAD_DIR, demoToken, demoTokenId } from "./data-paths";
 import { randomBytes } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { AdminBackend, AuthToken } from "./backend";
+import type { AdminCheckinKeys } from "./mock-checkin";
 import { BLOCK_FIELDS, COLLECTIONS, SECTIONS, getPath, sanitize, setPath } from "./admin-schema";
 import { ApiError } from "./errors";
 import { addDays, endOf, iso, mondayOf, toMin } from "./format";
@@ -58,7 +60,8 @@ const MAX_UPLOAD = 5 * 1024 * 1024;
 /* ---------- Sitzung ---------- */
 
 function toAccount(a: AdminRecord): AdminAccount {
-  return { id: a.id, username: a.username, name: a.name, active: a.active, createdAt: a.createdAt, mustChangePassword: a.mustChangePassword };
+  // Mock: Rollen werden nicht geprüft (das macht die Go-API); alte Datensätze gelten als Chef.
+  return { id: a.id, username: a.username, name: a.name, active: a.active, createdAt: a.createdAt, mustChangePassword: a.mustChangePassword, role: a.role ?? "owner", permissions: a.permissions ?? [] };
 }
 
 async function findAdmin(tx: Tx, token: string | null): Promise<AdminRecord | null> {
@@ -73,7 +76,7 @@ async function findAdmin(tx: Tx, token: string | null): Promise<AdminRecord | nu
   return a && a.active ? a : null;
 }
 
-async function requireAdmin(tx: Tx, token: string | null): Promise<AdminRecord> {
+export async function requireAdmin(tx: Tx, token: string | null): Promise<AdminRecord> {
   const a = await findAdmin(tx, token);
   if (!a) throw new ApiError("Bitte melde dich als Admin an.", 401);
   return a;
@@ -162,6 +165,7 @@ function toAdminMember(m: MemberRecord): AdminMember {
     trialEnd: m.trialEnd ?? null,
     hasPassword: !!m.pw,
     inviteOpen: !!m.invite && m.invite.exp > Date.now(),
+    selfTracking: m.selfTracking ?? true,
   };
 }
 
@@ -205,6 +209,7 @@ function applyMemberInput(m: MemberRecord, input: Record<string, unknown>, other
   if ("trialStart" in input) m.trialStart = optDate(input.trialStart, "Beginn der Testphase");
   if ("trialEnd" in input) m.trialEnd = optDate(input.trialEnd, "Ende der Testphase");
   if (m.trialStart && m.trialEnd && m.trialEnd < m.trialStart) throw new ApiError("Das Ende der Testphase liegt vor dem Beginn.");
+  if ("selfTracking" in input) m.selfTracking = input.selfTracking !== false;
   if ("notes" in input) m.notes = typeof input.notes === "string" ? input.notes.slice(0, 10_000) : "";
   if ("nextMeasurementDue" in input) m.nextMeasurementDue = optDate(input.nextMeasurementDue, "Nächste Messung");
 }
@@ -257,7 +262,7 @@ function parsePlan(raw: Record<string, unknown>, existing: Plan | undefined): Pl
   };
 }
 
-function parseLog(plan: Plan, raw: Record<string, unknown>, existing: TrainingLog | undefined): TrainingLog {
+export function parseLog(plan: Plan, raw: Record<string, unknown>, existing: TrainingLog | undefined): TrainingLog {
   const day = plan.days.find((d) => d.id === raw.dayId);
   if (!day) throw new ApiError("Bitte wähle eine Einheit des Plans.");
   const date = optDate(raw.date, "Datum");
@@ -279,7 +284,7 @@ function parseLog(plan: Plan, raw: Record<string, unknown>, existing: TrainingLo
     });
     if (parsed.some((s) => Object.keys(s).length > 0)) sets[ex.id] = parsed;
   }
-  return { id: existing?.id ?? keepId(raw.id, "lg"), dayId: day.id, date, note: text(raw.note, 500), sets };
+  return { id: existing?.id ?? keepId(raw.id, "lg"), dayId: day.id, date, note: text(raw.note, 500), sets, enteredBy: existing?.enteredBy };
 }
 
 function parseMeasurement(site: SiteData, raw: Record<string, unknown>, existing: Measurement | undefined): Measurement {
@@ -332,6 +337,7 @@ function parseCheckup(site: SiteData, member: MemberRecord, raw: Record<string, 
     planId,
     screen,
     note: typeof raw.note === "string" ? raw.note.trim().slice(0, 3000) : "",
+    customerNote: typeof raw.customerNote === "string" ? raw.customerNote.trim().slice(0, 2000) : "",
     createdAt: existing?.createdAt ?? nowIso(),
   };
 }
@@ -439,7 +445,7 @@ const MAGIC: { ext: string; type: string; test: (b: Uint8Array) => boolean }[] =
 
 /* ---------- Mock-Admin-Backend ---------- */
 
-export function createMockAdminBackend(): AdminBackend {
+export function createMockAdminBackend(): Omit<AdminBackend, AdminCheckinKeys> {
   /** Schreibt in data/site.json (serialisiert) */
   async function siteTx<T>(token: string, fn: (site: SiteData, tx: Tx) => Promise<T> | T): Promise<T> {
     return transaction(async (tx) => {
@@ -503,7 +509,8 @@ export function createMockAdminBackend(): AdminBackend {
     async session(token) {
       const a = await transaction((tx) => findAdmin(tx, token));
       if (!a) return null;
-      const s: AdminSession = { id: a.id, username: a.username, name: a.name, mustChangePassword: a.mustChangePassword };
+      const role = a.role ?? "owner";
+      const s: AdminSession = { id: a.id, username: a.username, name: a.name, mustChangePassword: a.mustChangePassword, role, permissions: role === "owner" ? ["content", "news", "shop"] : (a.permissions ?? []) };
       return s;
     },
 
@@ -721,6 +728,11 @@ export function createMockAdminBackend(): AdminBackend {
         }
         return site;
       });
+    },
+
+    async uploadedImages(token) {
+      await guard(token, async () => undefined);
+      return listUploaded();
     },
 
     async uploadImage(token, file) {

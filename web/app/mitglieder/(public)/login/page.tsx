@@ -5,8 +5,9 @@ import { getSession } from "@/lib/session";
 type Props = { searchParams: Promise<{ next?: string }> };
 
 export default async function LoginPage({ searchParams }: Props) {
-  if (await getSession()) redirect("/mitglieder");
   const { next } = await searchParams;
+  // Schon angemeldet: direkt zum Ziel (z. B. Check-in-Link vom NFC-Tag), nur interne Pfade
+  if (await getSession()) redirect(next && /^\/mitglieder(\/|\?|$)/.test(next) ? next : "/mitglieder");
   return (
     <div className="member-area">
       <div className="wrap">

@@ -10,6 +10,7 @@ const TABS = [
   { href: "/mitglieder/buchen", label: "Buchen" },
   { href: "/mitglieder/training", label: "Training" },
   { href: "/mitglieder/messungen", label: "Messungen" },
+  { href: "/mitglieder/historie", label: "Historie" },
   { href: "/mitglieder/recap", label: "Wochenrecap" },
   { href: "/mitglieder/anfragen", label: "Anfragen" },
   { href: "/mitglieder/profil", label: "Profil" },

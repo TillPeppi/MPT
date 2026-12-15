@@ -31,8 +31,11 @@ lib/api.ts              Datenzugriff (server-only), einzige Stelle mit Datenquel
 lib/                    href (#/kurse → /kurse), hours, format, seo, contact (Validierung)
 styles/                 tokens.css (alle Farben, hell/dunkel) + portierte CSS-Dateien
 data/site.json          Inhalte (Einstellungen, Seiten → Blöcke, Sammlungen)
-types/site.ts           Datenmodell
+types/api.gen.ts        aus api/openapi.yaml generiert (`npm run gen:api`, nicht von Hand ändern)
+types/{site,member,admin}.ts  Aliase auf die generierten Typen + rein serverseitige Typen
 ```
+
+Datenformen ändern: erst `api/openapi.yaml`, dann `npm run gen:api` (oder `make gen` in `api/`). Passt der Code nicht mehr zum Vertrag, meldet `tsc`/`next build` einen Fehler.
 
 Die Seitenstruktur ist durch die Blockliste in `data/site.json` fest vorgegeben. Das Admin kann später nur Inhalte (Texte, Bilder, Preise) ändern, nicht das Layout.
 
@@ -79,6 +82,7 @@ Zurücksetzen: Laufzeitdateien löschen (`rm data/{members,bookings,orders,appoi
 | GET/POST | `/api/member/invite`, `/activate` | Einladung prüfen / Passwort (mind. 8 Zeichen) setzen |
 | GET | `/api/member/me` | Profil, Buchungen, Termine, Anfragen, Pläne, Messungen, Recap |
 | POST | `/api/member/profile`, `/password` | Telefon ändern, Passwort ändern |
+| GET | `/api/member/calendar[?id=]` | Eigene kommende Termine (Kurse, bestätigte PT/Check-ups) als .ics, mit `id` nur ein Termin |
 | POST | `/api/member/book`, `/cancel` | Einzel/Serie, Warteliste; Storno bis `cancelHours`, Nachrücken automatisch |
 | GET/POST | `/api/member/appointments` | PT/Check-up anfragen |
 | POST | `/api/member/appointments/respond` | Gegenvorschlag `accept`/`decline` |
@@ -91,7 +95,7 @@ Zurücksetzen: Laufzeitdateien löschen (`rm data/{members,bookings,orders,appoi
 
 ### Beim Wechsel auf die Go-API
 
-`API_URL` setzen: `lib/api.ts` exportiert `backend` dann als `lib/remote-backend.ts` (REST gegen dieselben Pfade, Cookie wird durchgereicht; noch nicht gegen ein echtes Backend getestet). `lib/mock-db.ts`, `lib/mock-backend.ts` und `data/seed/` entfallen; die Route-Handler unter `app/api/` werden Proxys oder entfallen. Die Go-API muss die Regeln aus `mock-backend.ts` übernehmen (Buchung, Warteliste, B-7, Score-Formel in `lib/recap.ts`).
+`API_URL` setzen: `lib/api.ts` exportiert `backend` dann als `lib/remote-backend.ts` (REST gegen dieselben Pfade, Cookie wird durchgereicht; gegen die Go-API getestet, siehe `api/README.md` „Mit dem Frontend testen“ und `api/LIVETEST.md`). `lib/mock-db.ts`, `lib/mock-backend.ts` und `data/seed/` entfallen; die Route-Handler unter `app/api/` werden Proxys oder entfallen. Die Go-API muss die Regeln aus `mock-backend.ts` übernehmen (Buchung, Warteliste, B-7, Score-Formel in `lib/recap.ts`).
 
 ### Bewusst vereinfacht
 
@@ -119,7 +123,9 @@ Zurücksetzen der Admin-Daten: `rm data/admins.json data/adminSessions.json` (we
 | `/admin/termine` | PT-/Check-up-Anfragen bestätigen, ablehnen, Gegenvorschlag; Termin direkt anlegen |
 | `/admin/kunden[/id]` | Tabs Stammdaten, Pläne (+ Logs), Messungen, Check-up, Übersicht |
 | `/admin/anfragen` | Shop-Anfragen: neu, bestätigt, bereit, abgeholt, abgelehnt + interne Notiz |
-| `/admin/einstellungen?tab=` | studio, hours, seo, forms, legal, booking, appointments, recap, checkup, konten, passwort |
+| `/admin/einstellungen?tab=` | studio, hours, seo, forms, legal, booking, appointments, recap, training, checkup, konten, passwort |
+| `/admin/checkin` | Wer ist im Studio (Tagesliste), von Hand ein-/auschecken; Stationen (NFC-Tag/QR-Link, nur Chef) |
+| `/mitglieder/checkin?t=…` | Ziel des NFC-Tags/QR-Codes: checkt per POST ein (nicht angemeldet → Login, danach zurück) |
 
 Neu öffentlich: `/impressum`, `/datenschutz`, `/agb`, `/widerruf` (Texte aus Einstellungen > Rechtstexte, Footer verlinkt).
 

@@ -38,8 +38,28 @@ export interface Collections {
   admins: { admins: AdminRecord[] };
   /** Admin-Sitzungen: eigene Datei, getrennt von den Kunden-Sitzungen */
   adminSessions: { sessions: AdminSessionRecord[] };
+  /** Check-ins und Stationen (NFC/QR) */
+  checkins: { checkins: CheckinRecord[]; stations: StationRecord[] };
   /** Inhalte der Website (data/site.json, kein Seed: die Datei ist versioniert) */
   site: SiteData;
+}
+export interface CheckinRecord {
+  id: string;
+  memberId: string;
+  stationId: string | null;
+  source: "station" | "staff";
+  inAt: string;
+  outAt: string | null;
+  outSource: "member" | "staff" | "auto" | null;
+}
+export interface StationRecord {
+  id: string;
+  name: string;
+  /** SHA-256 des Codes auf dem NFC-Tag */
+  tokenHash: string;
+  active: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
 }
 export interface AdminSessionRecord {
   hash: string;
@@ -104,6 +124,7 @@ const EMPTY: Record<CollectionName, unknown> = {
   sessions: { sessions: [] },
   admins: { admins: [] },
   adminSessions: { sessions: [] },
+  checkins: { checkins: [], stations: [] },
   site: {},
 };
 

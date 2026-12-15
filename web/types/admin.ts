@@ -1,243 +1,78 @@
 /*
- * Datenmodell des Admin-Bereichs (Etappe 3). Spiegelt die Mock-Dateien unter data/ und später die Go-API.
- * Zwei Rollen: Admin und Kunde. Der Admin-Zugang ist getrennt vom Kundenzugang (eigenes Cookie `mpt_admin`).
+ * Datenmodell des Admin-Bereichs. Zwei Rollen: Admin und Kunde; der Admin-Zugang ist getrennt (Cookie `mpt_admin`).
+ * Quelle: api/openapi.yaml → types/api.gen.ts (`npm run gen:api`). Hier nur Aliase und rein serverseitige Typen.
  */
 
-import type {
-  Appointment,
-  Booking,
-  Measurement,
-  MemberProfile,
-  Order,
-  Plan,
-  RecapEntry,
-  SlotOverride,
-  TimeSlot,
-} from "./member";
+import type { components } from "./api.gen";
+import type { SlotOverride } from "./member";
+
+type S = components["schemas"];
 
 /* ---------- Admin-Konten ---------- */
 
 /** Admin-Konto, wie es der Admin-Oberfläche geliefert wird (nie Hash). */
-export interface AdminAccount {
-  id: string;
-  username: string;
-  name: string;
-  active: boolean;
-  createdAt: string;
-  /** Initialpasswort noch nicht geändert → Warnhinweis im Admin */
-  mustChangePassword: boolean;
-}
+export type AdminAccount = S["AdminAccount"];
 
-/** Datensatz in data/admins.json (nur Server) */
-export interface AdminRecord extends AdminAccount {
+/** Datensatz in data/admins.json (nur Server, nicht Teil der API). Rolle/Rechte fehlen in alten Datensätzen → Chef. */
+export interface AdminRecord extends Omit<AdminAccount, "role" | "permissions"> {
+  role?: AdminAccount["role"];
+  permissions?: AdminAccount["permissions"];
   pw: { algo: "scrypt"; salt: string; hash: string } | null;
 }
 
-export interface AdminSession {
-  id: string;
-  username: string;
-  name: string;
-  mustChangePassword: boolean;
-}
+export type AdminSession = S["AdminSession"];
 
 /* ---------- Inhalte ---------- */
 
-export interface LegalTexts {
-  impressum: string;
-  datenschutz: string;
-  agb: string;
-  widerruf: string;
-}
-
+export type LegalTexts = S["LegalTexts"];
 export type LegalKey = keyof LegalTexts;
-
-export type NewsAudience = "all" | "group" | "members";
-
-export interface NewsItem {
-  id: string;
-  title: string;
-  text: string;
-  image?: string;
-  link?: string;
-  /** Veröffentlichung ab (lokale Zeit, `YYYY-MM-DDTHH:mm`); in der Vergangenheit = sofort sichtbar */
-  publishAt: string;
-  audience: NewsAudience;
-  groups?: string[];
-  memberIds?: string[];
-}
+export type NewsAudience = S["NewsAudience"];
+export type NewsItem = S["NewsItem"];
 
 /* ---------- Check-up ---------- */
 
-export interface CheckupPoint {
-  id: string;
-  label: string;
-  /** Gruppe für die Anzeige, z. B. „Fußgelenk“ */
-  group: string;
-}
-
-export interface CheckupFinding {
-  /** auffällig */
-  flag: boolean;
-  note: string;
-}
-
-export interface CheckUp {
-  id: string;
-  date: string;
-  /** Verknüpfte Messung (Messungen-Tab) */
-  measurementId?: string | null;
-  /** Plan zum Zeitpunkt des Check-ups (für die Planübersicht) */
-  planId?: string | null;
-  /** Punkt-ID → Befund (Überkopfkniebeuge) */
-  screen: Record<string, CheckupFinding>;
-  note: string;
-  createdAt: string;
-}
+export type CheckupPoint = S["CheckupPoint"];
+export type CheckupFinding = S["CheckupFinding"];
+export type CheckUp = S["CheckUp"];
 
 /* ---------- Kunden (Admin-Sicht) ---------- */
 
 /** Kunde mit Admin-Feldern. `notes` ist der interne Notizblock. */
-export interface AdminMember extends MemberProfile {
-  notes: string;
-  birthday: string | null;
-  goal: string;
-  trialStart: string | null;
-  trialEnd: string | null;
-  /** Hat ein Passwort gesetzt */
-  hasPassword: boolean;
-  /** Offene Einladung (Link wurde erzeugt und ist gültig) */
-  inviteOpen: boolean;
-}
+export type AdminMember = S["AdminMember"];
+export type AdminMemberRow = S["AdminMemberRow"];
+export type AdminMemberDetail = S["AdminMemberDetail"];
 
-export interface AdminMemberRow {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  active: boolean;
-  tariff: string;
-  groups: string[];
-  nextMeasurementDue: string | null;
-  hasPassword: boolean;
-  trialEnd: string | null;
-  /** Letzte Einheit (Buchung oder Log) */
-  lastSession: string | null;
-}
-
-export interface AdminMemberDetail {
-  member: AdminMember;
-  plans: Plan[];
-  measurements: Measurement[];
-  checkups: CheckUp[];
-  bookings: Booking[];
-  appointments: Appointment[];
-  orders: Order[];
-  recaps: RecapEntry[];
-}
-
-export interface MemberInput {
-  name?: unknown;
-  email?: unknown;
-  phone?: unknown;
-  birthday?: unknown;
-  goal?: unknown;
-  active?: unknown;
-  tariff?: unknown;
-  groups?: unknown;
-  trialStart?: unknown;
-  trialEnd?: unknown;
-  notes?: unknown;
-  nextMeasurementDue?: unknown;
-}
+/**
+ * Rohe Eingabe für Kunden-Stammdaten (Mock prüft jedes Feld selbst, daher `unknown`).
+ * Typisierte Form im Vertrag: `components["schemas"]["MemberInput"]`.
+ */
+export type MemberInput = { [K in keyof S["MemberInput"]]?: unknown };
 
 /** Unterressourcen eines Kunden, die der Admin pflegt */
-export type MemberResource = "plans" | "measurements" | "checkups" | "logs";
+export type MemberResource = S["MemberResource"];
 
 /* ---------- Buchungen & Termine ---------- */
 
-export interface AdminSlot {
-  courseId: string;
-  title: string;
-  date: string;
-  start: string;
-  end?: string;
-  trainer: string;
-  category: string;
-  /** Plätze für diesen Tag (Kursstandard oder Überschreibung) */
-  spots: number;
-  baseSpots: number;
-  overridden: boolean;
-  past: boolean;
-  closed: boolean;
-  restricted: boolean;
-  participants: AdminParticipant[];
-  waitlist: AdminParticipant[];
-}
-
-export interface AdminParticipant {
-  bookingId: string;
-  memberId: string | null;
-  name: string;
-  email: string;
-  by: "member" | "admin";
-  attended: boolean | null;
-  createdAt: string;
-}
-
-export interface AdminBookRequest {
-  courseId: string;
-  date: string;
-  memberId: string;
-  /** Darf die Platzzahl überschreiten (Standard: false → Warteliste) */
-  force?: boolean;
-}
-
-export type AttendanceValue = "attended" | "noshow" | "open";
-
-export interface AppointmentCreate {
-  memberId: string;
-  type: "pt" | "checkup";
-  slot: TimeSlot;
-  note?: string;
-}
-
-export type AppointmentDecision =
-  | { action: "confirm"; slot?: TimeSlot; adminNote?: string }
-  | { action: "decline"; adminNote?: string }
-  | { action: "counter"; slot: TimeSlot; note?: string; adminNote?: string };
+export type AdminSlot = S["AdminSlot"];
+export type AdminParticipant = S["AdminParticipant"];
+export type AdminBookRequest = S["AdminBookRequest"];
+export type AttendanceValue = S["AttendanceValue"];
+export type AppointmentCreate = S["AppointmentCreate"];
+export type AppointmentDecision = S["AppointmentDecision"];
 
 /* ---------- Dashboard ---------- */
 
-export interface DashboardData {
-  today: string;
-  todayBookings: { courseId: string; title: string; start: string; trainer: string; booked: number; spots: number; waitlist: number; closed: boolean }[];
-  openAppointments: Appointment[];
-  newOrders: Order[];
-  measurementsDue: { memberId: string; name: string; due: string }[];
-}
+export type DashboardData = S["DashboardData"];
 
-/* ---------- Einstellungen (Abschnitte, jeweils komplett gespeichert) ---------- */
+/* ---------- Einstellungen & Sammlungen ---------- */
 
-export type SettingsSection =
-  | "studio"
-  | "hours"
-  | "seo"
-  | "forms"
-  | "legal"
-  | "booking"
-  | "appointments"
-  | "recap"
-  | "checkup";
-
-export type CollectionName =
-  | "courses"
-  | "team"
-  | "reviews"
-  | "stories"
-  | "posts"
-  | "events"
-  | "challenges"
-  | "products"
-  | "news";
+/** Einstellungs-Abschnitte, jeweils komplett gespeichert */
+export type SettingsSection = S["SettingsSection"];
+export type CollectionName = S["CollectionName"];
 
 export type { SlotOverride };
+
+/* ---------- Check-in ---------- */
+
+export type AdminCheckin = S["AdminCheckin"];
+export type CheckinStation = S["CheckinStation"];

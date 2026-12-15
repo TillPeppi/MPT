@@ -29,10 +29,14 @@ export async function readBody(request: Request): Promise<Record<string, unknown
   return body as Record<string, unknown>;
 }
 
-/** Client-IP für das Rate-Limit (hinter einem Proxy aus X-Forwarded-For) */
+/**
+ * Client-IP für das Rate-Limit (hinter einem Proxy aus X-Forwarded-For).
+ * Der LETZTE Eintrag stammt vom eigenen Reverse Proxy (Traefik/Coolify hängt die echte Absender-IP an);
+ * die Einträge davor kann der Client selbst mitschicken und fälschen.
+ */
 export function clientIp(request: Request): string {
-  const fwd = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return fwd || request.headers.get("x-real-ip") || "local";
+  const hops = (request.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return hops[hops.length - 1] || request.headers.get("x-real-ip") || "local";
 }
 
 /** Gleicher-Origin-Schutz für schreibende Anfragen (zusätzlich zu SameSite=Lax) */

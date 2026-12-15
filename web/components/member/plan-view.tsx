@@ -108,7 +108,7 @@ function DayTable({ day, plan }: { day: PlanDay; plan: Plan }) {
         </table>
       </div>
       {logs.length > shown.length && <p className="note">Zeigt die letzten {shown.length} von {logs.length} Trainings.</p>}
-      {logs.length === 0 && <p className="note">Noch kein Training eingetragen. Deine Werte trägt dein Coach ein.</p>}
+      {logs.length === 0 && <p className="note">Noch kein Training eingetragen.</p>}
     </div>
   );
 }

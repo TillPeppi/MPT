@@ -8,6 +8,7 @@ import type {
   Order,
   OrderRequest,
   OrderResult,
+  CheckinStatus,
   RecapState,
   Session,
   ShopProduct,
@@ -16,6 +17,8 @@ import type {
 import type {
   AdminAccount,
   AdminBookRequest,
+  AdminCheckin,
+  CheckinStation,
   AdminMemberDetail,
   AdminMemberRow,
   AdminSession,
@@ -65,6 +68,14 @@ export interface Backend {
   shop(token: string): Promise<ShopProduct[]>;
   createOrder(token: string, req: Partial<Record<keyof OrderRequest, unknown>>): Promise<OrderResult>;
   orders(token: string): Promise<Order[]>;
+
+  /** Check-in: Status, Einchecken mit dem Code der Station (NFC/QR), Auschecken */
+  checkinStatus(token: string): Promise<CheckinStatus>;
+  checkin(token: string, code: unknown): Promise<CheckinStatus>;
+  checkout(token: string): Promise<CheckinStatus>;
+  /** Eigenes Training eintragen/ändern (gesperrt, solange eingecheckt) und eigenen Eintrag löschen */
+  saveLog(token: string, input: unknown): Promise<{ id: string }>;
+  deleteLog(token: string, id: string): Promise<void>;
 }
 
 /**
@@ -90,6 +101,8 @@ export interface AdminBackend {
   deleteCollectionItem(token: string, name: CollectionName, id: string): Promise<void>;
   saveSettings(token: string, section: SettingsSection, value: unknown): Promise<SiteData>;
   uploadImage(token: string, file: { name: string; type: string; size: number; data: Uint8Array }): Promise<{ path: string }>;
+  /** Hochgeladene Bilder (Pfade /uploads/…, neueste zuerst) für die Bildauswahl */
+  uploadedImages(token: string): Promise<string[]>;
 
   bookingsWeek(token: string, from: string | null): Promise<{ from: string; slots: AdminSlot[] }>;
   adminBook(token: string, req: Partial<Record<keyof AdminBookRequest, unknown>>): Promise<{ id: string; status: "booked" | "waitlist" }>;
@@ -115,4 +128,12 @@ export interface AdminBackend {
 
   orders(token: string): Promise<Order[]>;
   updateOrder(token: string, id: string, patch: { status?: unknown; internalNote?: unknown }): Promise<Order>;
+
+  /** Check-ins eines Tages (YYYY-MM-DD, Standard heute) und Ein-/Auschecken von Hand */
+  checkins(token: string, date: string | null): Promise<AdminCheckin[]>;
+  adminCheckin(token: string, memberId: unknown, action: unknown): Promise<void>;
+  /** Stationen (nur Chef). Das Token gibt es nur beim Anlegen bzw. nach `rotateToken`. */
+  stations(token: string): Promise<CheckinStation[]>;
+  createStation(token: string, name: unknown): Promise<{ station: CheckinStation; token?: string }>;
+  updateStation(token: string, id: string, patch: { name?: unknown; active?: unknown; rotateToken?: unknown }): Promise<{ station: CheckinStation; token?: string }>;
 }

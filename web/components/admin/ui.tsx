@@ -46,3 +46,17 @@ export function Card({ title, action, children, className = "" }: { title?: stri
     </section>
   );
 }
+
+/** Hinweis statt Fehlerseite, wenn dem Konto ein Recht fehlt (die API würde 403 liefern). */
+export function NoAccess({ title, what }: { title: string; what: string }) {
+  return (
+    <>
+      <AdminTitle title={title} />
+      <Card>
+        <p>
+          Für {what} fehlt deinem Konto die Berechtigung. Der Chef kann sie unter Einstellungen &gt; Admin-Konten freigeben.
+        </p>
+      </Card>
+    </>
+  );
+}

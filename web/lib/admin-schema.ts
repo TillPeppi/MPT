@@ -667,6 +667,18 @@ export const SECTIONS: Record<SettingsSection, SectionDef> = {
       { k: "settings.booking.waitlistAutoPromote", t: "toggle", l: "Warteliste rückt automatisch nach", h: "Aus: Du schiebst Personen im Wochenplan per Knopf nach." },
     ],
   },
+  training: {
+    label: "Training & Check-in",
+    fields: [
+      {
+        k: "settings.training.allowLogDuringSession",
+        t: "toggle",
+        l: "Eintragen während des Trainings erlauben",
+        h: "Aus (Phase 1): Kunden tragen ihr Training erst nach dem Auschecken ein. Trainer können immer eintragen.",
+      },
+      { k: "settings.training.autoCheckoutHours", t: "number", l: "Automatisch auschecken nach (Stunden)", min: 1, max: 12, int: true },
+    ],
+  },
   appointments: {
     label: "Termine (PT & Check-up)",
     fields: [

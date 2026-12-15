@@ -5,7 +5,8 @@ import { ToggleBlockButton } from "@/components/admin/toggle-block-button";
 import { AdminTitle, Card } from "@/components/admin/ui";
 import { Pill } from "@/components/member/ui";
 import { adminBackend } from "@/lib/api";
-import { requireAdmin } from "@/lib/admin-session";
+import { can, requireAdmin } from "@/lib/admin-session";
+import { NoAccess } from "@/components/admin/ui";
 import { BLOCK_LABELS } from "@/lib/admin-schema";
 
 type Props = { params: Promise<{ pageId: string }> };
@@ -20,7 +21,8 @@ const snippet = (props: object): string => {
 
 export default async function PageSectionsPage({ params }: Props) {
   const { pageId } = await params;
-  const { token } = await requireAdmin();
+  const { admin, token } = await requireAdmin();
+  if (!can(admin, "content")) return <NoAccess title="Inhalte" what="die Website-Inhalte" />;
   const site = await adminBackend.site(token);
   const page = site.pages.find((p) => p.id === pageId);
   if (!page) notFound();

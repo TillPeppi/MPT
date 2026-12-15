@@ -8,6 +8,7 @@ import { DATA_DIR, ensureDataDir } from "./data-paths";
 import { iso } from "./format";
 import { createMockAdminBackend } from "./mock-admin-backend";
 import { createMockBackend } from "./mock-backend";
+import { createMockAdminCheckin, createMockMemberCheckin } from "./mock-checkin";
 import { toPublicProduct } from "./products";
 import { createRemoteAdminBackend } from "./remote-admin-backend";
 import { createRemoteBackend } from "./remote-backend";
@@ -125,10 +126,10 @@ export async function createInquiry(req: ContactRequest): Promise<void> {
  * Backend für alles, was Kundendaten betrifft. Route-Handler und Server-Komponenten rufen nur dieses Objekt auf.
  * Ohne API_URL: Mock mit JSON-Dateien (lib/mock-backend.ts), sonst die Go-API (lib/remote-backend.ts).
  */
-export const backend: Backend = API_URL ? createRemoteBackend(API_URL) : createMockBackend(getSite);
+export const backend: Backend = API_URL ? createRemoteBackend(API_URL) : { ...createMockBackend(getSite), ...createMockMemberCheckin(getSite) };
 
 /**
  * Backend für den Admin-Bereich (Etappe 3), getrennte Sitzung (Cookie `mpt_admin`).
  * Ohne API_URL: Mock (lib/mock-admin-backend.ts), sonst die Go-API unter `{API_URL}/admin/...`.
  */
-export const adminBackend: AdminBackend = API_URL ? createRemoteAdminBackend(API_URL) : createMockAdminBackend();
+export const adminBackend: AdminBackend = API_URL ? createRemoteAdminBackend(API_URL) : { ...createMockAdminBackend(), ...createMockAdminCheckin(getSite) };

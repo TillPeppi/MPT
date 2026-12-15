@@ -23,11 +23,27 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
  * Serverseitiger Schutz für JEDE Admin-Seite (zusätzlich zu proxy.ts). Layouts laufen bei Navigation nicht neu,
  * darum ruft jede Seite das selbst auf.
  */
-export async function requireAdmin(): Promise<{ admin: AdminSession; token: string }> {
+export async function requireAdmin(opts: { allowInitial?: boolean } = {}): Promise<{ admin: AdminSession; token: string }> {
   const token = await getAdminToken();
   const admin = await getAdminSession();
   if (!token || !admin) redirect("/admin/login");
+  // Startpasswort: Die API erlaubt dann nur den Passwortwechsel. Alle anderen Seiten leiten dorthin um.
+  if (admin.mustChangePassword && !opts.allowInitial) redirect("/admin/passwort");
   return { admin, token };
+}
+
+/** Zusatzrechte für Trainer (Chef hat alle). `owner` = nur Chef. Die API prüft dasselbe noch einmal. */
+export type AdminPerm = AdminSession["permissions"][number] | "owner";
+
+export function can(admin: Pick<AdminSession, "role" | "permissions">, perm: AdminPerm): boolean {
+  if (admin.role === "owner") return true;
+  if (perm === "owner") return false;
+  return admin.permissions.includes(perm);
+}
+
+/** Recht, das eine Sammlung zum Bearbeiten braucht (wie die API). */
+export function collectionPerm(name: string): AdminPerm {
+  return name === "news" ? "news" : name === "products" ? "shop" : "content";
 }
 
 export async function setAdminCookie(auth: AuthToken): Promise<void> {

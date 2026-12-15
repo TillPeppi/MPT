@@ -3,6 +3,7 @@ import { IS_DEMO_HOST, demoToken, demoTokenId } from "./data-paths";
 import { createHash, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { AuthToken, Backend } from "./backend";
+import type { MemberCheckinKeys } from "./mock-checkin";
 import { ApiError } from "./errors";
 import { addDays, iso, toMin } from "./format";
 import { readCollection, transaction, type Tx } from "./mock-db";
@@ -128,7 +129,7 @@ async function findMemberBySession(tx: Tx, token: string | null): Promise<Member
   return m && m.active ? m : null;
 }
 
-async function requireMember(tx: Tx, token: string | null): Promise<MemberRecord> {
+export async function requireMember(tx: Tx, token: string | null): Promise<MemberRecord> {
   const m = await findMemberBySession(tx, token);
   if (!m) throw new ApiError("Bitte melde dich an.", 401);
   return m;
@@ -199,7 +200,7 @@ export function sessionDates(m: MemberRecord, bks: Booking[], from: string, to: 
 
 /* ---------- Mock-Backend ---------- */
 
-export function createMockBackend(getSite: () => Promise<SiteData>): Backend {
+export function createMockBackend(getSite: () => Promise<SiteData>): Omit<Backend, MemberCheckinKeys> {
   async function buildRecapState(tx: Tx, m: MemberRecord, site: SiteData) {
     const { recaps } = await tx.get("recaps");
     const entries = recaps.filter((r) => r.memberId === m.id).sort((a, z) => z.weekStart.localeCompare(a.weekStart));
@@ -310,6 +311,18 @@ export function createMockBackend(getSite: () => Promise<SiteData>): Backend {
           recap: await buildRecapState(tx, m, site),
           attendedCount30d: dates.size,
           news: newsFor(site, m, now),
+          /* Check-ups aus Kundensicht: nur auffällige Punkte und die Kunden-Notiz, nie interne Notizen */
+          checkups: [...(m.checkups ?? [])]
+            .sort((a, z) => z.date.localeCompare(a.date))
+            .map((c) => ({
+              id: c.id,
+              date: c.date,
+              measurementId: c.measurementId ?? null,
+              planId: c.planId ?? null,
+              flags: Object.entries(c.screen).filter(([, f]) => f.flag).map(([id]) => id),
+              customerNote: c.customerNote ?? "",
+            })),
+          checkupPoints: site.settings.checkup.points,
         };
       });
     },

@@ -2,12 +2,14 @@ import Link from "next/link";
 import { AdminTitle, Card } from "@/components/admin/ui";
 import { Pill } from "@/components/member/ui";
 import { adminBackend } from "@/lib/api";
-import { requireAdmin } from "@/lib/admin-session";
+import { can, requireAdmin } from "@/lib/admin-session";
+import { NoAccess } from "@/components/admin/ui";
 
 export const metadata = { title: "Inhalte" };
 
 export default async function ContentPage() {
-  const { token } = await requireAdmin();
+  const { admin, token } = await requireAdmin();
+  if (!can(admin, "content")) return <NoAccess title="Inhalte" what="die Website-Inhalte" />;
   const site = await adminBackend.site(token);
   return (
     <>

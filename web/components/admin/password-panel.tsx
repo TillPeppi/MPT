@@ -5,7 +5,8 @@ import { useId, useState, type FormEvent } from "react";
 import { adminApi, errMsg } from "./api";
 import { useToast } from "./toast";
 
-export function PasswordPanel() {
+/** onDone: nach Erfolg dorthin wechseln (z. B. nach dem Startpasswort ins Dashboard). */
+export function PasswordPanel({ onDone }: { onDone?: string } = {}) {
   const uid = useId();
   const toast = useToast();
   const router = useRouter();
@@ -23,6 +24,7 @@ export function PasswordPanel() {
       await adminApi("POST", "/api/admin/password", { current: fd.get("current"), new: next });
       form.reset();
       toast.success("Passwort geändert. Andere Geräte wurden abgemeldet.");
+      if (onDone) router.replace(onDone);
       router.refresh();
     } catch (err) {
       toast.error(errMsg(err));

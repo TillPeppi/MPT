@@ -1,7 +1,7 @@
 import "server-only";
 import type { AdminBackend, AuthToken } from "./backend";
 import { ApiError } from "./errors";
-import type { AdminAccount, AdminMemberDetail, AdminMemberRow, AdminSession, AdminSlot, DashboardData } from "@/types/admin";
+import type { AdminAccount, AdminCheckin, AdminMemberDetail, CheckinStation, AdminMemberRow, AdminSession, AdminSlot, DashboardData } from "@/types/admin";
 import type { Appointment, Order } from "@/types/member";
 import type { Block, Page, SiteData } from "@/types/site";
 
@@ -48,6 +48,7 @@ export function createRemoteAdminBackend(apiUrl: string): AdminBackend {
     saveCollectionItem: async (token, name, item) => (await r<{ item: Record<string, unknown> }>("POST", `/admin/collections/${q(name)}`, token, item)).item,
     deleteCollectionItem: async (token, name, id) => void (await r("DELETE", `/admin/collections/${q(name)}/${q(id)}`, token)),
     saveSettings: (token, section, value) => r<SiteData>("PUT", `/admin/settings/${q(section)}`, token, value),
+    uploadedImages: async (token) => (await r<{ images: string[] }>("GET", "/admin/images", token)).images,
     uploadImage: async (token, file) => {
       const form = new FormData();
       form.set("file", new Blob([file.data as BlobPart], { type: file.type }), file.name);
@@ -77,5 +78,11 @@ export function createRemoteAdminBackend(apiUrl: string): AdminBackend {
 
     orders: async (token) => (await r<{ orders: Order[] }>("GET", "/admin/orders", token)).orders,
     updateOrder: async (token, id, patch) => (await r<{ order: Order }>("PATCH", `/admin/orders/${q(id)}`, token, patch)).order,
+
+    checkins: async (token, date) => (await r<{ checkins: AdminCheckin[] }>("GET", `/admin/checkins${date ? `?date=${q(date)}` : ""}`, token)).checkins,
+    adminCheckin: async (token, memberId, action) => void (await r("POST", "/admin/checkins", token, { memberId, action })),
+    stations: async (token) => (await r<{ stations: CheckinStation[] }>("GET", "/admin/checkin-stations", token)).stations,
+    createStation: (token, name) => r("POST", "/admin/checkin-stations", token, { name }),
+    updateStation: (token, id, patch) => r("POST", `/admin/checkin-stations/${q(id)}`, token, patch),
   };
 }

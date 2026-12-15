@@ -4573,7 +4573,109 @@
         "golf"
       ],
       "invite": null,
-      "nextMeasurementDue": "2026-12-17"
+      "nextMeasurementDue": "2026-12-17",
+      "checkups": [
+        {
+          "id": "cu_demo4",
+          "date": "2026-11-19",
+          "measurementId": "ms_e9010687",
+          "planId": "pl_0d02a125",
+          "screen": {
+            "fuss3": {
+              "flag": true,
+              "note": "Knie rechts fällt leicht nach innen"
+            },
+            "schulter1": {
+              "flag": true,
+              "note": "Arme fallen am tiefsten Punkt nach vorn"
+            }
+          },
+          "note": "Intern: Demo-Check-up.",
+          "customerNote": "Super Entwicklung beim Körperfett! Bitte vor jeder Einheit 5 Minuten Sprunggelenk und Brustwirbelsäule mobilisieren. Beim nächsten Check-up testen wir die Überkopfkniebeuge erneut.",
+          "createdAt": "2026-11-19T09:00:00.000Z"
+        },
+        {
+          "id": "cu_demo3",
+          "date": "2026-09-05",
+          "measurementId": "ms_856dfba2",
+          "planId": "pl_0d02a125",
+          "screen": {
+            "fuss3": {
+              "flag": true,
+              "note": "Knie rechts nach innen"
+            },
+            "schulter1": {
+              "flag": true,
+              "note": "Arme fallen nach vorn"
+            },
+            "symm1": {
+              "flag": true,
+              "note": "Gewicht geht nach links"
+            }
+          },
+          "note": "Intern: Demo-Check-up.",
+          "customerNote": "Hüfte top, die Tiefe passt jetzt. Nächster Fokus: Schulter und Symmetrie.",
+          "createdAt": "2026-09-05T09:00:00.000Z"
+        },
+        {
+          "id": "cu_demo2",
+          "date": "2026-06-05",
+          "measurementId": "ms_030a48f6",
+          "planId": "pl_db8a9448",
+          "screen": {
+            "fuss3": {
+              "flag": true,
+              "note": ""
+            },
+            "hueft3": {
+              "flag": true,
+              "note": "Gewicht auf den Zehen"
+            },
+            "schulter1": {
+              "flag": true,
+              "note": ""
+            },
+            "symm1": {
+              "flag": true,
+              "note": ""
+            }
+          },
+          "note": "Intern: Demo-Check-up.",
+          "customerNote": "Fersen bleiben am Boden, sehr gut. Wir bauen jetzt mehr Volumen auf.",
+          "createdAt": "2026-06-05T09:00:00.000Z"
+        },
+        {
+          "id": "cu_demo1",
+          "date": "2026-05-06",
+          "measurementId": "ms_04a50543",
+          "planId": "pl_3c72c1f1",
+          "screen": {
+            "fuss2": {
+              "flag": true,
+              "note": "Füße drehen nach außen"
+            },
+            "fuss3": {
+              "flag": true,
+              "note": ""
+            },
+            "hueft3": {
+              "flag": true,
+              "note": ""
+            },
+            "schulter1": {
+              "flag": true,
+              "note": ""
+            },
+            "symm1": {
+              "flag": true,
+              "note": ""
+            }
+          },
+          "note": "Intern: Demo-Check-up.",
+          "customerNote": "Erster Check-up. Wir starten mit sauberer Technik und Mobility für Sprunggelenk und Schulter.",
+          "createdAt": "2026-05-06T09:00:00.000Z"
+        }
+      ]
     },
     {
       "id": "m_lena0001",

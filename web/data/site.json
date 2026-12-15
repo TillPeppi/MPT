@@ -177,7 +177,7 @@
         },
         "checkup": {
           "label": "Check-up",
-          "minutes": 45,
+          "minutes": 30,
           "text": "Messung, Planübersicht und Bewegungsscreen."
         }
       },
@@ -201,31 +201,31 @@
       "maxSessions": 3,
       "questions": [
         {
-          "id": "sleep7",
+          "id": "sleepFast",
           "type": "yesno",
-          "label": "Schläfst du meist 7+ Stunden?",
+          "label": "Bist du innerhalb von 5 bis 10 Minuten eingeschlafen?",
           "required": true,
           "score": "schlaf",
           "section": "Schlaf"
         },
         {
-          "id": "sleepRested",
+          "id": "sleepThrough",
           "type": "yesno",
-          "label": "Wachst du erholt auf?",
+          "label": "Hast du durchgeschlafen?",
           "required": true,
           "score": "schlaf"
         },
         {
-          "id": "sleepThrough",
+          "id": "sleepRested",
           "type": "yesno",
-          "label": "Schläfst du gut durch?",
+          "label": "Bist du morgens ohne Wecker erholt aufgewacht?",
           "required": true,
           "score": "schlaf"
         },
         {
           "id": "sleepQuality",
           "type": "scale",
-          "label": "Wie war deine Schlafqualität?",
+          "label": "Wie bewertest du deinen Schlaf insgesamt?",
           "required": true,
           "score": "schlaf"
         },
@@ -269,56 +269,60 @@
       "agb": "## Geltungsbereich\n\nDiese Allgemeinen Geschäftsbedingungen gelten für alle Leistungen von Metsch Personal Training.\n\n## Buchung und Stornierung\n\nKurse können bis zur eingestellten Stornofrist kostenfrei storniert werden.\n\nHinweis: Dieser Text ist ein Platzhalter und muss vor dem Livegang rechtlich geprüft und im Admin unter Einstellungen > Rechtstexte ersetzt werden.",
       "widerruf": "## Widerrufsbelehrung\n\nVerbraucher haben ein vierzehntägiges Widerrufsrecht. Um es auszuüben, teile uns deine Entscheidung eindeutig mit (z. B. per E-Mail an info@metsch-personaltraining.de).\n\nHinweis: Dieser Text ist ein Platzhalter und muss vor dem Livegang rechtlich geprüft und im Admin unter Einstellungen > Rechtstexte ersetzt werden."
     },
+    "training": {
+      "allowLogDuringSession": false,
+      "autoCheckoutHours": 3
+    },
     "checkup": {
       "points": [
         {
           "id": "fuss1",
-          "label": "Fußgelenk 1",
+          "label": "Fersen bleiben am Boden",
           "group": "Fußgelenk"
         },
         {
           "id": "fuss2",
-          "label": "Fußgelenk 2",
+          "label": "Füße zeigen gerade nach vorn",
           "group": "Fußgelenk"
         },
         {
           "id": "fuss3",
-          "label": "Fußgelenk 3",
+          "label": "Knie bleiben über den Füßen",
           "group": "Fußgelenk"
         },
         {
           "id": "hueft1",
-          "label": "Hüfte 1",
+          "label": "Hüfte kommt unter Kniehöhe",
           "group": "Hüfte"
         },
         {
           "id": "hueft2",
-          "label": "Hüfte 2",
+          "label": "Becken bleibt gerade, kippt nicht ab",
           "group": "Hüfte"
         },
         {
           "id": "hueft3",
-          "label": "Hüfte 3",
+          "label": "Gewicht bleibt mittig über dem Fuß",
           "group": "Hüfte"
         },
         {
           "id": "schulter1",
-          "label": "Schulter 1",
+          "label": "Arme bleiben senkrecht über dem Kopf",
           "group": "Schulter"
         },
         {
           "id": "schulter2",
-          "label": "Schulter 2",
+          "label": "Rücken bleibt gerade, kein Hohlkreuz",
           "group": "Schulter"
         },
         {
           "id": "schulter3",
-          "label": "Schulter 3",
+          "label": "Ellbogen bleiben gestreckt",
           "group": "Schulter"
         },
         {
           "id": "symm1",
-          "label": "Symmetrie",
+          "label": "Links und rechts bewegen sich gleich",
           "group": "Symmetrie"
         }
       ]

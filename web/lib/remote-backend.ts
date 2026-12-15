@@ -1,14 +1,14 @@
 import "server-only";
 import type { AuthToken, Backend } from "./backend";
 import { ApiError } from "./errors";
-import type { Appointment, MemberMe, Order, OrderResult, RecapState, Session, ShopProduct, Slot } from "@/types/member";
+import type { Appointment, CheckinStatus, MemberMe, Order, OrderResult, RecapState, Session, ShopProduct, Slot } from "@/types/member";
 
 /*
  * Backend-Implementierung gegen die Go-API (API_URL). Spiegelt die Mock-Routen unter app/api/.
  * Noch nicht gegen ein echtes Backend getestet: Das Go-Backend entsteht erst nach Etappe 3.
  */
 export function createRemoteBackend(apiUrl: string): Backend {
-  async function call<T>(method: "GET" | "POST", path: string, opts: { token?: string | null; body?: unknown; ip?: string } = {}): Promise<{ data: T; res: Response }> {
+  async function call<T>(method: "GET" | "POST" | "DELETE", path: string, opts: { token?: string | null; body?: unknown; ip?: string } = {}): Promise<{ data: T; res: Response }> {
     const headers: Record<string, string> = { Accept: "application/json" };
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
     if (opts.token) headers.Cookie = `mpt_member=${opts.token}`;
@@ -58,5 +58,10 @@ export function createRemoteBackend(apiUrl: string): Backend {
     shop: async (token) => (await get<{ products: ShopProduct[] }>("/member/shop", token)).products,
     createOrder: (token, req) => post<OrderResult>("/order", token, req),
     orders: async (token) => (await get<{ orders: Order[] }>("/member/orders", token)).orders,
+    checkinStatus: (token) => get<CheckinStatus>("/member/checkin", token),
+    checkin: (token, code) => post<CheckinStatus>("/member/checkin", token, { token: code }),
+    checkout: (token) => post<CheckinStatus>("/member/checkout", token, {}),
+    saveLog: (token, input) => post<{ id: string }>("/member/logs", token, input),
+    deleteLog: async (token, id) => void (await call("DELETE", `/member/logs/${encodeURIComponent(id)}`, { token })),
   };
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LineChart } from "@/components/member/charts";
 import { RecapForm } from "@/components/member/recap-form";
 import { MCard, PageTitle } from "@/components/member/ui";
@@ -5,7 +6,7 @@ import { backend } from "@/lib/api";
 import { fmtDate } from "@/lib/format";
 import { SCORE_KEYS, SCORE_LABELS, scoreTone, weekLabel } from "@/lib/recap";
 import { requireSession } from "@/lib/session";
-import type { RecapConfig, RecapEntry } from "@/types/member";
+import type { RecapConfig, RecapEntry, RecapScoreKey } from "@/types/member";
 
 export const metadata = { title: "Wochenrecap | MPT" };
 
@@ -30,10 +31,34 @@ function ScoreBars({ entry }: { entry: RecapEntry }) {
   );
 }
 
-export default async function RecapPage() {
+type Key = "score" | RecapScoreKey;
+type Props = { searchParams: Promise<{ k?: string }> };
+
+const valueOf = (e: RecapEntry, k: Key): number => (k === "score" ? e.score : e.components[k]);
+
+/** Kurzer Satz, was besser, gleich oder schlechter geworden ist */
+function summary(first: RecapEntry, last: RecapEntry): string {
+  const by = (f: (d: number) => boolean) => SCORE_KEYS.filter((k) => f(last.components[k] - first.components[k])).map((k) => SCORE_LABELS[k]);
+  const join = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} und ${a[a.length - 1]}` : a[0]);
+  const parts: string[] = [];
+  const up = by((d) => d > 0);
+  const eq = by((d) => d === 0);
+  const dn = by((d) => d < 0);
+  if (up.length) parts.push(`${join(up)} ${up.length > 1 ? "sind" : "ist"} besser geworden.`);
+  if (eq.length) parts.push(`${join(eq)} ${eq.length > 1 ? "sind" : "ist"} gleich geblieben.`);
+  if (dn.length) parts.push(`${join(dn)} ${dn.length > 1 ? "sind" : "ist"} schlechter geworden.`);
+  return parts.join(" ");
+}
+
+export default async function RecapPage({ searchParams }: Props) {
   const { token } = await requireSession();
+  const { k: rawK } = await searchParams;
   const { config, current, entries, currentWeek } = await backend.recap(token);
   const history = [...entries].reverse();
+  const k: Key = rawK && (rawK === "score" || (SCORE_KEYS as string[]).includes(rawK)) ? (rawK as Key) : "score";
+  const keys: { key: Key; label: string }[] = [{ key: "score", label: "Gesamt" }, ...SCORE_KEYS.map((x) => ({ key: x as Key, label: SCORE_LABELS[x] }))];
+  const firstE = history[0];
+  const lastE = history[history.length - 1];
 
   return (
     <>
@@ -78,9 +103,30 @@ export default async function RecapPage() {
       {history.length === 0 ? (
         <p className="empty">Noch kein Score. Er erscheint nach deinem ersten Recap.</p>
       ) : (
+        <>
+        {history.length > 1 && (
+          <>
+            <p className="note flush">Einzeln ansehen, seit {weekLabel(firstE)}. {summary(firstE, lastE)}</p>
+            <nav className="trend" aria-label="Score-Bestandteile">
+              {keys.map(({ key, label }) => {
+                const d = valueOf(lastE, key) - valueOf(firstE, key);
+                return (
+                  <Link key={key} href={`/mitglieder/recap?k=${key}`} scroll={false} className={k === key ? "on" : ""} aria-current={k === key ? "true" : undefined}>
+                    <small>{label}</small>
+                    <b>
+                      {valueOf(lastE, key)}
+                      <em className={d > 0 ? "up" : d < 0 ? "dn" : "eq"}>{d > 0 ? `↑ +${d}` : d < 0 ? `↓ ${d}` : "→ gleich"}</em>
+                    </b>
+                    <span>{d > 0 ? "besser geworden" : d < 0 ? "schlechter geworden" : "gleich geblieben"}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </>
+        )}
         <div className="mgrid two">
-          <MCard title="Verlauf">
-            <LineChart points={history.map((e) => ({ label: e.weekStart, value: e.score }))} title="MPT Performance Score" digits={0} domain={[0, 100]} />
+          <MCard title={`Verlauf · ${keys.find((x) => x.key === k)?.label}`}>
+            <LineChart points={history.map((e) => ({ label: e.weekStart, value: valueOf(e, k) }))} title={k === "score" ? "MPT Performance Score" : SCORE_LABELS[k]} digits={0} domain={[0, 100]} />
           </MCard>
           <MCard title="Wochen">
             <ul className="rows">
@@ -96,6 +142,7 @@ export default async function RecapPage() {
             </ul>
           </MCard>
         </div>
+        </>
       )}
     </>
   );
