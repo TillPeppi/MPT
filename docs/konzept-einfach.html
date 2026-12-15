@@ -1,0 +1,677 @@
+<title>MPT Apps Konzept</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* Layout: eine Lesespalte. Oben Schaubild, dann Rollen, dann je App die Bereiche als Karten, dann Verknüpfungen, Phasen, Fragen */
+:root{
+  --page:#f4f2ee; --surface:#ffffff; --surface-2:#ecebe6; --line:#dedcd5;
+  --text:#16161a; --soft:#45454c; --muted:#6c6b70;
+  --accent:#e2540f; --accent-soft:rgba(226,84,15,.10);
+  --coach:#2f5d8a; --coach-soft:rgba(47,93,138,.10);
+  --back:#3d4a3f; --back-soft:rgba(61,74,63,.10);
+  --no:#a3352b; --no-soft:rgba(163,53,43,.08);
+  --q:#9a6a00; --q-bg:#fff6dc; --q-line:#f0dca0;
+  --display:"Anton","Impact","Arial Narrow",sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --page:#0f0f11; --surface:#18181c; --surface-2:#222227; --line:#2f2f36;
+  --text:#f3f3f4; --soft:#cfcfd4; --muted:#9a9aa3;
+  --accent:#f47634; --accent-soft:rgba(244,118,52,.14);
+  --coach:#7fb0e0; --coach-soft:rgba(127,176,224,.13);
+  --back:#a9c3ad; --back-soft:rgba(169,195,173,.12);
+  --no:#f08a7e; --no-soft:rgba(240,138,126,.10);
+  --q:#f2c75c; --q-bg:#2a2410; --q-line:#4a3f1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#0f0f11; --surface:#18181c; --surface-2:#222227; --line:#2f2f36;
+  --text:#f3f3f4; --soft:#cfcfd4; --muted:#9a9aa3;
+  --accent:#f47634; --accent-soft:rgba(244,118,52,.14);
+  --coach:#7fb0e0; --coach-soft:rgba(127,176,224,.13);
+  --back:#a9c3ad; --back-soft:rgba(169,195,173,.12);
+  --no:#f08a7e; --no-soft:rgba(240,138,126,.10);
+  --q:#f2c75c; --q-bg:#2a2410; --q-line:#4a3f1a; color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--page);color:var(--text);font:400 16px/1.6 var(--body);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:940px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,8vw,64px);line-height:1}
+h1 span{color:var(--accent)}
+h2{font-size:clamp(26px,4.6vw,36px);line-height:1.05}
+h3{font-size:18px;line-height:1.3;margin:0;text-wrap:balance}
+p{margin:0}
+ul{margin:0;padding-left:18px}
+li{margin:3px 0}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+section{display:flex;flex-direction:column;gap:18px;scroll-margin-top:16px}
+.lead{color:var(--soft);font-size:18px;max-width:64ch;margin-top:14px}
+.meta{color:var(--muted);font-size:14px;margin-top:10px}
+.intro{color:var(--soft);max-width:66ch}
+.label{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.sec-num{font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--muted)}
+
+/* Inhaltsverzeichnis */
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;padding:0;list-style:none}
+.toc li{margin:0}
+.toc a{display:inline-block;font-size:14px;color:var(--text);text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.toc a:hover{border-color:var(--accent)}
+
+/* Schaubild */
+.map{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+.row .rl{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center}
+.node{border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.node b{font-size:15px;line-height:1.25}
+.node span{font-size:13px;color:var(--soft);line-height:1.4}
+.node .pair{display:flex;flex-direction:column;gap:4px}
+.node .eq{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em}
+.who{background:var(--surface-2)}
+.node.k{background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.node.c{background:var(--coach-soft);box-shadow:inset 0 0 0 1px var(--coach)}
+.node.w{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+.node.k b{color:var(--accent)} .node.c b{color:var(--coach)}
+.down{display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:10px;color:var(--muted);font-weight:700;text-align:center;line-height:1}
+.backend{grid-column:2 / -1;background:var(--back-soft);box-shadow:inset 0 0 0 1px var(--back);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.backend b{color:var(--back);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;background:var(--surface);border-radius:8px;padding:4px 9px;color:var(--text)}
+.out{grid-column:2 / -1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.out .node{background:var(--surface-2)}
+.caption{font-size:14px;color:var(--muted)}
+@media (max-width:620px){
+  .row,.down{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .row .rl{grid-column:1 / -1}
+  .down .sp{display:none}
+  .backend,.out{grid-column:1 / -1}
+  .node{padding:10px} .node span{font-size:12px}
+}
+
+/* Karten */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card .label{color:var(--muted)}
+.card.fe .label{color:var(--accent)} .card.be .label{color:var(--back)}
+.card p,.card li{color:var(--soft)}
+.card .small{font-size:14px;color:var(--muted)}
+
+/* Bereiche (Module) */
+.app-head{display:flex;flex-direction:column;gap:8px;border-top:3px solid var(--accent);padding-top:18px}
+.app-head.c{border-top-color:var(--coach)}
+.app-head .label{color:var(--accent)} .app-head.c .label{color:var(--coach)}
+.app-head p{color:var(--soft);max-width:66ch}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.mod{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.mod-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.mod h3{font-size:17px}
+.mod ul{color:var(--soft);font-size:15px}
+.mod .from{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.mod .staff{font-size:14px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.mod .staff b{color:var(--text);font-weight:600}
+.mod .later{font-size:14px;color:var(--muted)}
+
+/* Tabellen */
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 16px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+td:first-child{font-weight:600}
+td.nw{white-space:nowrap}
+.yes{color:var(--text)} .lim{color:var(--soft)} .lock{color:var(--no);font-weight:600}
+.pill{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.p-now{background:var(--accent-soft);color:var(--accent)}
+.p-two{background:var(--coach-soft);color:var(--coach)}
+.p-later{background:var(--surface-2);color:var(--muted)}
+.p-no{background:var(--no-soft);color:var(--no)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:14px;color:var(--soft);align-items:center}
+
+/* Verknüpfungen */
+.chains{display:flex;flex-direction:column;gap:12px}
+.chain{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.chain h3{font-size:16px}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin:0;padding:0;list-style:none}
+.steps li{margin:0;font-size:14px;background:var(--surface-2);border-radius:8px;padding:5px 10px}
+.steps li.m{background:var(--accent-soft)}
+.steps li.a{background:var(--coach-soft)}
+.steps li.arrow{background:none;padding:0 2px;color:var(--muted)}
+
+/* Ablauf */
+.flow-scroll{overflow-x:auto}
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(140px,1fr));gap:12px;min-width:740px}
+.flow li{position:relative;margin:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.flow li em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.flow li.fk em{color:var(--accent)} .flow li.fc em{color:var(--coach)}
+.flow li b{font-size:15px}
+.flow li span{font-size:14px;color:var(--soft)}
+.flow li:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translate(50%,-50%);color:var(--muted);font-weight:700}
+
+/* Phasen */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.phase{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.phase ul{color:var(--soft);font-size:15px}
+.phase .sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+
+/* Fragen */
+.qbox{background:var(--q-bg);border:1px solid var(--q-line);border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 28px}
+.qgroup{display:flex;flex-direction:column;gap:4px;min-width:0}
+.qgroup h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--q)}
+.qgroup ol{margin:0;padding-left:24px}
+.qgroup li{margin:3px 0}
+
+/* Stand */
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.st{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.st b{font-size:15px}
+.st span{font-size:14px;color:var(--soft)}
+.bar{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+footer{color:var(--muted);font-size:14px}
+.chain + .chain, section > .chain{margin-top:0}
+
+/* Druck / PDF */
+@page{size:A4;margin:14mm 12mm}
+@media print{
+  :root{color-scheme:light}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{padding:0;font-size:13px;background:#fff}
+  .wrap{gap:28px;max-width:none}
+  .toc{display:none}
+  .flow{min-width:0;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .flow li:not(:last-child)::after{right:-8px}
+  table{min-width:0}
+  .table-wrap,.flow-scroll{overflow:visible}
+  .mod,.card,.chain,.phase,.qgroup,.st,.map,tr,.flow li{break-inside:avoid}
+  h2,.app-head,.sec-num{break-after:avoid}
+  #fragen{break-before:page}
+  .mod ul,.phase ul,.card li,.card p{font-size:13px}
+  .mods,.two,.phases{gap:10px}
+}
+
+/* Entschieden-Kasten */
+.dbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 28px}
+.dbox h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0}
+.dbox ul{color:var(--soft);font-size:15px}
+.qgroup ol ul{margin-top:4px}
+@media print{.dbox{gap:12px 20px}.dbox ul{font-size:13px}#fragen{break-before:auto}}
+</style>
+
+<div class="wrap">
+
+<header>
+  <h1>MPT Apps <span>Konzept</span></h1>
+  <p class="lead">Ein System für das ganze Studio: Website, Mitglieder-App und Admin-App für Chef und Trainer. Dieses Dokument verbindet unser bisheriges Konzept mit den Wünschen aus Malus Übergabe-Dokument („Management System“) und seinen Antworten vom 4. Dezember.</p>
+  <p class="meta">Stand 5. Dezember 2026 · Lesezeit etwa 10 Minuten · Ohne Technik-Begriffe, wo es geht</p>
+  <ul class="toc">
+    <li><a href="#aufbau">Aufbau</a></li>
+    <li><a href="#rollen">Rollen &amp; Rechte</a></li>
+    <li><a href="#mitglieder">Mitglieder-App</a></li>
+    <li><a href="#admin">Admin-App</a></li>
+    <li><a href="#zusammen">Was zusammenhängt</a></li>
+    <li><a href="#phasen">Phasen</a></li>
+    <li><a href="#ideen">NFC &amp; Apple Health</a></li>
+    <li><a href="#nicht">Was nicht geht</a></li>
+    <li><a href="#malu">Malus Startpaket</a></li>
+    <li><a href="#entschieden">Entschieden</a></li>
+    <li><a href="#fragen">Offene Fragen</a></li>
+  </ul>
+</header>
+
+<!-- 1. Aufbau -->
+<section id="aufbau">
+  <span class="sec-num">1 · Aufbau</span>
+  <h2>Zwei Apps, eine Website, ein System</h2>
+  <p class="intro">Jede App hat einen Zwilling auf der Website. Wer kein Handy zur Hand hat, loggt sich im Browser ein und sieht <b>dasselbe</b>. Alles greift auf denselben Server zu. Was ein Trainer einträgt, sieht der Kunde sofort, und was ein Kunde bucht, sieht der Trainer sofort.</p>
+
+  <div class="map" role="img" aria-label="Schaubild: Mitglieder nutzen die Mitglieder-App oder die Website unter /mitglieder. Chef und Trainer nutzen die Admin-App oder die Website unter /admin. Besucher sehen die normale Website. Alle drei sprechen mit demselben Server in Deutschland.">
+    <div class="row">
+      <div class="rl">Wer</div>
+      <div class="node who"><b>Mitglieder</b><span>Kunden von MPT</span></div>
+      <div class="node who"><b>Chef &amp; Trainer</b><span>Studioleitung, Team</span></div>
+      <div class="node who"><b>Besucher</b><span>Interessenten</span></div>
+    </div>
+    <div class="down"><span class="sp"></span><span>↓</span><span>↓</span><span>↓</span></div>
+    <div class="row">
+      <div class="rl">Was man sieht</div>
+      <div class="node k"><div class="pair"><b>Mitglieder-App</b><span>iPhone &amp; Android</span><span class="eq">= GLEICHER INHALT =</span><b>Website /mitglieder</b><span>im Browser</span></div></div>
+      <div class="node c"><div class="pair"><b>Admin-App</b><span>iPhone, iPad, Mac</span><span class="eq">= GLEICHER INHALT =</span><b>Website /admin</b><span>im Browser, auch Windows</span></div></div>
+      <div class="node w"><b>Website</b><span>Angebote, Team, Blog, Kontakt. Ohne Login.</span></div>
+    </div>
+    <div class="down"><span class="sp"></span><span>↕</span><span>↕</span><span>↕</span></div>
+    <div class="row">
+      <div class="rl">Dahinter</div>
+      <div class="backend">
+        <b>MPT-Server · steht in Deutschland</b>
+        <div class="chips">
+          <span class="chip">Logins &amp; Rechte</span>
+          <span class="chip">eine Datenbank für alles</span>
+          <span class="chip">Buchungsregeln</span>
+          <span class="chip">Kasse &amp; Bestand</span>
+          <span class="chip">Zeiten &amp; Urlaub</span>
+          <span class="chip">Finanzen rechnen</span>
+          <span class="chip">Erinnerungen &amp; Regeln</span>
+          <span class="chip">Protokoll</span>
+        </div>
+      </div>
+    </div>
+    <div class="down"><span class="sp"></span><span>↓</span><span>↓</span><span>↓</span></div>
+    <div class="row">
+      <div class="rl">Verschickt</div>
+      <div class="out">
+        <div class="node"><b>E-Mails</b><span>Einladung, Buchung, Belege</span></div>
+        <div class="node"><b>Push aufs Handy</b><span>Termine, News, freie Plätze</span></div>
+        <div class="node"><b>Backups</b><span>täglich, in Deutschland</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="two">
+    <div class="card fe">
+      <div class="label">Frontend · die Oberfläche</div>
+      <p>Alles, was man sieht und anklickt: die zwei Apps und die Website. Die Oberfläche zeigt nur an und nimmt Eingaben entgegen.</p>
+      <p class="small">Vergleich: der Empfangstresen.</p>
+    </div>
+    <div class="card be">
+      <div class="label">Backend · der Server</div>
+      <p>Hier liegen alle Daten, und hier gelten die Regeln: Ist der Platz frei? Darf dieser Trainer Einkaufspreise sehen? Der Server prüft das, nicht die App. Deshalb kann niemand an den Rechten vorbei.</p>
+      <p class="small">Vergleich: Büro und Aktenschrank hinter dem Tresen.</p>
+    </div>
+  </div>
+  <p class="caption">Auf dem MacBook läuft die Admin-App als iPad-App (geht auf allen Macs mit Apple-Chip). Auf älteren Macs und Windows-Laptops nimmt man einfach /admin im Browser.</p>
+</section>
+
+<!-- 2. Rollen -->
+<section id="rollen">
+  <span class="sec-num">2 · Rollen &amp; Rechte</span>
+  <h2>Wer darf was sehen</h2>
+  <p class="intro">Jeder hat einen eigenen Login. Der Chef stellt pro Mitarbeiter ein, was freigegeben ist. Vorschlag nach Malus Tabelle:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Bereich</th><th>Chef</th><th>Trainer / Mitarbeiter</th><th>Mitglied</th></tr></thead>
+      <tbody>
+        <tr><td>Startseite</td><td>alle Kennzahlen</td><td class="lim">eigene Termine, Stempeluhr, Aufgaben</td><td class="lim">eigene Übersicht</td></tr>
+        <tr><td>Mitglieder &amp; Pakete</td><td>alles</td><td class="lim">Akte ja (Umfang noch offen), Zahlungen nur nach Freigabe</td><td class="lim">nur eigene Daten</td></tr>
+        <tr><td>Kurse, Buchungen, Kalender</td><td>alle Trainer</td><td class="lim">eigener Kalender, Kurse betreuen, Mitglieder einchecken</td><td class="lim">eigene Buchungen</td></tr>
+        <tr><td>Training &amp; Check-up</td><td>alles</td><td class="yes">eintragen, ansehen, überarbeiten</td><td class="lim">eigene Werte ansehen, nach dem Training selbst nachtragen</td></tr>
+        <tr><td>Personal &amp; Zeiten</td><td>alle, mit Kosten, Dienste eintragen</td><td class="lim">eigene Dienste, Zeiten und Anträge</td><td class="lock">kein Zugriff</td></tr>
+        <tr><td>Shop &amp; Kasse</td><td>Einkauf, Margen, Preise</td><td class="lim">Kasse, Bestand, ohne Einkaufspreis</td><td class="lim">Produkte anfragen</td></tr>
+        <tr><td>Finanzen &amp; Planung</td><td>alles</td><td class="lock">gesperrt</td><td class="lock">kein Zugriff</td></tr>
+        <tr><td>CRM &amp; Aufgaben</td><td>alles</td><td class="lim">nach Freigabe, eigene Aufgaben</td><td class="lock">kein Zugriff</td></tr>
+        <tr><td>Website, News, Konten</td><td>alles</td><td class="lim">News nur mit Recht (1 bis 2 Mitarbeiter)</td><td class="lock">kein Zugriff</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">Dazu: Zwei-Faktor-Login für den Chef, Konten ausgeschiedener Mitarbeiter sperren, Protokoll „wer hat was geändert“.</p>
+</section>
+
+<!-- 3. Mitglieder-App -->
+<section id="mitglieder">
+  <div class="app-head">
+    <span class="label">3 · Mitglieder-App = Website /mitglieder</span>
+    <h2>Für die Kunden</h2>
+    <p>Unten vier Reiter: Home · Statistik · Buchen · Mehr. Oben eine Glocke für Nachrichten.</p>
+  </div>
+  <div class="mods">
+    <div class="mod"><div class="mod-top"><h3>Startseite</h3><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Neueste News, letzter MPT Score</li><li>Nächste Buchungen, letzte Trainings</li><li>Hinweis, wenn ein Check-up fällig ist</li></ul></div>
+    <div class="mod"><div class="mod-top"><h3>Training buchen</h3><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Kleingruppe: einmal oder jede Woche</li><li>Personal Training (60 Min.) und Check-up (15 bis 30 Min.): Wunschzeit anfragen, Trainer bestätigt</li><li>Warteliste: Wird ein Platz frei, kommt eine Push-Nachricht „Ein Platz ist frei geworden“. Man bestätigt mit einem Tipp.</li><li>Absagen: Kleingruppe bis 6 Stunden vorher, Personal Training bis 24 Stunden vorher</li><li>Spätere Absage in der Kleingruppe: Der Platz wird trotzdem für andere frei, die Stunde zählt aber als teilgenommen</li></ul></div>
+    <div class="mod"><div class="mod-top"><h3>Training &amp; Fortschritt</h3><span class="pill p-now">Phase 1</span></div>
+      <ul><li><b>Einchecken</b> im Studio per NFC-Chip, die Trainingszeit läuft mit</li><li><b>Während des Trainings</b> wird auf Papier geschrieben, die App sperrt das Eintragen</li><li><b>Nach dem Auschecken</b> kann das Mitglied das Training im Plan nachtragen, wenn es möchte (z. B. beim Shake nach dem Training)</li><li>Gilt für alle Mitglieder, auch Personal-Training-Kunden</li><li>Der Trainer darf die Werte überarbeiten</li><li>Körperwerte und Übungen als Verlauf</li><li>Check-up-Messungen trägt nur der Trainer ein</li></ul>
+      <p class="later">Später (Phase 2 oder danach): Eintragen auch während des Trainings freischalten.</p></div>
+    <div class="mod"><div class="mod-top"><h3>Wochen-Check-in &amp; Score</h3><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Schlaf, Energie, Essen, Training, Notiz</li><li>Alle Fragen beantwortet das Mitglied <b>selbst</b></li><li>Daraus der MPT Performance Score</li></ul></div>
+    <div class="mod"><div class="mod-top"><h3>Ende der Testphase</h3><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Nach 3 Monaten: „Deine Testphase ist vorbei, das hast du erreicht …“ mit Score, Trainings und Werten</li><li>„Möchtest du weitermachen?“ mit Auswahl des Pakets</li><li>Die Auswahl geht als Anfrage ans Studio, bezahlt wird per Überweisung</li></ul></div>
+    <div class="mod"><div class="mod-top"><h3>Nachrichten</h3><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Studio-News und persönliche Hinweise</li><li>Wichtiges zusätzlich als Push</li><li>Ersetzt den WhatsApp-Kanal, der wird nicht mehr bespielt</li></ul></div>
+    <div class="mod"><div class="mod-top"><h3>Shop &amp; Mein Konto</h3><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Produkte ansehen und anfragen, im Studio zahlen</li><li>Eigene Käufe und offene Beträge sehen</li><li>Eigenes Paket und Laufzeit sehen</li></ul></div>
+    <div class="mod"><div class="mod-top"><h3>Supplements &amp; Wasser</h3><span class="pill p-now">Phase 1 · Ende</span></div>
+      <ul><li><b>Supplement-Erinnerung</b> per Push, z. B. „Denk dran, heute noch Magnesium zu nehmen“ (von Mitgliedern gewünscht)</li><li>Einstellbar: welches Supplement, wie oft erinnert wird</li><li><b>Nachkaufen:</b> Hat das Mitglied ein Supplement vom Studio, kommt optional ein Hinweis, wenn es voraussichtlich leer ist</li><li><b>Wasser-Zähler:</b> über den Tag eintippen, was man getrunken hat</li></ul></div>
+    <div class="mod"><div class="mod-top"><h3>Motivation</h3><span class="pill p-later">Später</span></div>
+      <ul><li>Punkte, Abzeichen, Challenges</li><li>Umfragen, Übungsvideos</li></ul></div>
+  </div>
+</section>
+
+<!-- 4. Admin-App -->
+<section id="admin">
+  <div class="app-head c">
+    <span class="label">4 · Admin-App = Website /admin</span>
+    <h2>Für Chef und Trainer</h2>
+    <p>Startseite mit Kacheln, jede Kachel öffnet einen Bereich. Auf dem iPad und Mac eine Seitenleiste. Grundlage sind Malus Wünsche plus das, was die Mitglieder-App braucht. Bereiche mit <span class="from" style="color:var(--coach)">Malu</span> stammen aus seinem Dokument.</p>
+  </div>
+  <div class="mods">
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu + bisher</div><h3>Startseite</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Vier Kennzahlen: Umsatz Monat, aktive Mitglieder, Auslastung heute, offene Beträge</li><li>Heute im Studio: Termine, Kurse, wer da ist, wer Dienst hat</li><li>Mitgliederentwicklung als Verlauf</li></ul>
+      <p class="staff"><b>Trainer sieht:</b> eigene Termine, Stempeluhr, eigene Aufgaben.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu + bisher</div><h3>Mitglieder &amp; Pakete</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Eine Akte: Kontakt, Ziel, Buchungen, Check-ins, Käufe, Notizen</li><li>Heute gibt es keine Verträge. Künftig <b>Pakete</b> über 3, 6, 9 oder 12 Monate, plus die Testphase</li><li>Paket läuft aus: Hinweis und Angebot zum Verlängern</li><li>Bezahlt wird per Überweisung: Betrag als bezahlt oder offen markieren</li><li>Supplements, die das Mitglied vom Studio hat: Erinnerung einstellen und optional „Nachkaufen“-Hinweis, wann es voraussichtlich leer ist</li><li>Einladung zur Mitglieder-App per Klick</li></ul>
+      <p class="later">Phase 2: Mitglieder-Import aus Excel.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">bisher + Antworten</div><h3>Kurse &amp; Buchungen</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Feste Kurszeiten mit Plätzen, Schließtage</li><li>Absagefristen: Kleingruppe 6 Stunden, Personal Training 24 Stunden</li><li>Warteliste mit Push „Platz frei“ und Bestätigung</li><li>Anfragen für Personal Training (60 Min.) und Check-up (15 bis 30 Min.) bestätigen oder verschieben</li><li>Anwesenheit: Trainer kann jedes Mitglied auch von Hand einchecken</li></ul></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu</div><h3>Kalender</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Kalender je Trainer mit eigener Farbe</li><li>Chef sieht alle und filtert</li><li>Termine zuweisen, wiederholen, Tag/Woche/Monat</li><li>Warnt bei Doppelbuchung, Urlaub und wenn der Trainer keinen Dienst hat</li></ul>
+      <p class="later">Später: Abo im Apple-Kalender.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">bisher + Antworten</div><h3>Training &amp; Check-up</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Trainingspläne anlegen</li><li><b>Personal Training:</b> Der Trainer trägt während des Trainings auf dem iPad in der Admin-App ein</li><li><b>Nachtragen:</b> Der Trainer trägt für ein Mitglied nach, wenn der Plan fertig ist (z. B. vom Papier)</li><li>Werte der Mitglieder ansehen und überarbeiten</li><li>Check-up: frühestens nach 3, spätestens nach 6 Wochen. Die App erinnert Mitglied und Trainer.</li><li>Messungen und Check-up-Formular mit Beweglichkeits-Test</li></ul></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu · Priorität</div><h3>Personal &amp; Zeiten</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li><b>Dienstplan:</b> Chef trägt Dienste mit freien Zeiten ein, zum Beispiel „Di 14–20 Uhr“. Jeder sieht sofort, wer wann arbeitet.</li><li>Pro Mitarbeiter trägt der Chef selbst ein: Soll-Stunden, Stundensatz, Urlaubstage</li><li>Stempeluhr direkt auf der Startseite: Start, Pause, Weiter, Feierabend</li><li>Stundenzettel Woche und Monat, geplant gegen gestempelt, Über- und Minusstunden</li><li>Urlaub beantragen, Chef genehmigt, Resturlaub</li><li>Warnung bei vergessenem Ausstempeln</li></ul>
+      <p class="staff"><b>Trainer sieht:</b> eigene Dienste und Zeiten. Den ganzen Plan nur, wenn der Chef ihn freigibt.</p>
+      <p class="later">Phase 2: Einstempeln per NFC-Chip (im Homeoffice von Hand), Korrekturanträge, Zeit nach Tätigkeit, Krankheitstage, PDF/Excel.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu + bisher</div><h3>Shop, Kasse &amp; Lager</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Kasse: Mitglied oder Laufkunde, Rabatt automatisch, bar, Karte oder auf Rechnung</li><li>Mehrwertsteuer je Artikel und Leistung einstellbar, heute 19 %</li><li>Bestand sinkt beim Verkauf, Hinweis bei Mindestbestand</li><li>Offene Beträge je Kunde, „bezahlt“ markieren</li><li>Anfragen aus der Mitglieder-App landen hier</li></ul>
+      <p class="staff"><b>Trainer sieht:</b> Kasse und Bestand, keine Einkaufspreise und Margen.</p>
+      <p class="later">Erst mal ohne TSE (so entschieden). Phase 2: Bestellungen bei Lieferanten, Bestandsprotokoll, Storno, Monats-Sammelrechnung, Beleg als PDF.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu · nur Chef</div><h3>Finanzen</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Umsatz, Kosten, Ergebnis, Marge</li><li>Monat, Quartal, Jahr, eigener Zeitraum</li><li>Ergebnis je Bereich: Kleingruppe, Personal Training, Firmenfitness, Golf, Athletik, Online-Coaching, Shop</li><li>Kosten und Fixkosten erfassen</li><li>Rechnet selbst mit: Pakete, Shop, Personalkosten, Termine</li></ul>
+      <p class="later">Auf Malus Wunsch in Phase 1. Der Vorjahresvergleich füllt sich, sobald ein Jahr Daten da sind. Später: Export für die Steuerberatung (DATEV).</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu · nur Chef</div><h3>Planung &amp; Wachstumssimulator</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Regler: Mitglieder, Preise, Stunden je Bereich, Kosten</li><li>Ergebnis ändert sich sofort mit</li><li>Drei Szenarien: vorsichtig, normal, optimistisch</li><li>Break-even, Rücklage, Ziele</li></ul>
+      <p class="later">Steht für sich allein und braucht keine anderen Daten. Darum gut früh machbar.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu</div><h3>CRM (Interessenten)</h3></div><span class="pill p-two">Phase 2</span></div>
+      <ul><li>Neu → Kontaktiert → Probetraining → Angebot → Gewonnen / Verloren</li><li>Notizen, Wiedervorlage, Firmenkunden</li><li>Gewonnen = mit einem Klick Mitglied, ohne Abtippen</li><li>Kontaktformular der Website landet direkt hier</li></ul></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu</div><h3>Aufgaben</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Zuständig, fällig am, Priorität</li><li>Einmal, täglich, wöchentlich, monatlich</li><li>Beispiele: Fläche reinigen, Shop auffüllen, Geräte prüfen</li></ul>
+      <p class="staff"><b>Trainer sieht:</b> eigene Aufgaben, hakt ab. Chef sieht alle.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu</div><h3>Automatik</h3></div><span class="pill p-two">Phase 2</span></div>
+      <ul><li>Regeln einzeln an und aus</li><li>Zum Beispiel: Paket läuft aus, Testphase endet, Mindestbestand, Wiedervorlage fällig, Geburtstag, Monatsende</li><li>Nachrichten nur vorbereiten, der Chef gibt frei</li></ul></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">bisher</div><h3>News &amp; Nachrichten</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Text und Bild an alle, eine Gruppe oder einzelne</li><li>Sofort oder geplant, optional als Push</li></ul>
+      <p class="staff"><b>Senden darf:</b> der Chef und 1 bis 2 Mitarbeiter, denen er das Recht gibt.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">bisher + Antworten</div><h3>Website-Inhalte</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Texte, Bilder, Preise, Team, Öffnungszeiten, Blog</li><li>Zum Start: Testphase Kleingruppe 3 Monate zu je 125 € im Monat, Personal Training ab 240 € im Monat</li><li>Golf-Simulator fliegt raus, buchbar ist nur noch Golf-Training</li></ul>
+      <p class="later">Später: Seiten und Struktur selbst anpassen.</p></div>
+
+    <div class="mod"><div class="mod-top"><div><div class="from">Malu + bisher</div><h3>Admin</h3></div><span class="pill p-now">Phase 1</span></div>
+      <ul><li>Konten anlegen und sperren, Rechte je Mitarbeiter</li><li>Protokoll aller Änderungen</li><li>Datenschutz: Daten eines Kunden exportieren oder löschen</li></ul></div>
+  </div>
+</section>
+
+<!-- 5. Zusammenhänge -->
+<section id="zusammen">
+  <span class="sec-num">5 · Was zusammenhängt</span>
+  <h2>Einmal eintragen, überall richtig</h2>
+  <p class="intro">Das war Malu besonders wichtig: keine Insellösungen, keine doppelte Eingabe. Weil alles in einer Datenbank liegt, passiert das von selbst.</p>
+  <div class="chains">
+    <div class="chain"><h3>Vom Interessenten zum Mitglied</h3>
+      <ul class="steps"><li>Kontaktformular Website</li><li class="arrow">→</li><li class="a">CRM: Probetraining</li><li class="arrow">→</li><li class="a">Gewonnen: Testphase startet</li><li class="arrow">→</li><li class="m">Einladung in die Mitglieder-App</li></ul></div>
+    <div class="chain"><h3>Ende der Testphase</h3>
+      <ul class="steps"><li class="m">„Das hast du erreicht“</li><li class="arrow">→</li><li class="m">Paket wählen</li><li class="arrow">→</li><li class="a">Studio bestätigt, Überweisung offen</li><li class="arrow">→</li><li class="a">Bezahlt markiert</li><li class="arrow">→</li><li class="a">Finanzen: Bereich Kleingruppe oder Personal Training</li></ul></div>
+    <div class="chain"><h3>Ein Verkauf</h3>
+      <ul class="steps"><li class="m">Anfrage in der App</li><li class="arrow">→</li><li class="a">Kasse: Verkauf mit Rabatt</li><li class="arrow">→</li><li class="a">Bestand sinkt</li><li class="arrow">→</li><li class="a">Offener Betrag in der Akte</li><li class="arrow">→</li><li class="a">Finanzen: Bereich Shop</li></ul></div>
+    <div class="chain"><h3>Ein Trainertermin</h3>
+      <ul class="steps"><li class="m">Kunde fragt Personal Training an</li><li class="arrow">→</li><li class="a">Kalender: Trainer mit Dienst zugewiesen</li><li class="arrow">→</li><li class="a">Termin erledigt</li><li class="arrow">→</li><li class="a">Zählt als Trainerstunde</li><li class="arrow">→</li><li class="a">Finanzen: Bereich Personal Training</li></ul></div>
+  </div>
+  <p class="caption"><span class="pill p-now" style="vertical-align:middle">orange</span> passiert in der Mitglieder-App, <span class="pill p-two" style="vertical-align:middle">blau</span> in der Admin-App.</p>
+</section>
+
+<!-- Ablauf neuer Kunde -->
+<section>
+  <h2>Beispiel: ein neuer Kunde</h2>
+  <div class="flow-scroll">
+    <ol class="flow">
+      <li><em>Website</em><b>Interesse</b><span>Sieht die zwei Testphasen-Angebote und schreibt.</span></li>
+      <li class="fc"><em>Admin-App</em><b>Testphase</b><span>Akte entsteht, Einladung geht raus.</span></li>
+      <li class="fk"><em>Mitglieder-App</em><b>Zugang aktivieren</b><span>Link öffnen, Passwort wählen.</span></li>
+      <li class="fk"><em>Mitglieder-App</em><b>Trainieren</b><span>Buchen, Werte eintragen, Check-in ausfüllen.</span></li>
+      <li class="fk"><em>Mitglieder-App</em><b>Weitermachen</b><span>Nach 3 Monaten Ergebnis sehen und Paket wählen.</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- 6. Phasen -->
+<section id="phasen">
+  <span class="sec-num">6 · Reihenfolge</span>
+  <h2>Was wann kommt</h2>
+  <p class="intro">Mit Malu abgestimmt: Die Reihenfolge passt, Finanzen kommt auf seinen Wunsch mit in Phase 1.</p>
+  <div class="phases">
+    <div class="phase"><span class="pill p-now">Phase 1 · Start</span>
+      <div class="sub">Mitglieder</div>
+      <ul><li>Buchen mit Warteliste, NFC-Check-in und Auschecken, Training nach dem Auschecken nachtragen, Wochen-Check-in, Ende der Testphase, Nachrichten, Shop-Anfrage, Paket sehen</li><li>Am Ende von Phase 1: Supplement-Erinnerung mit Nachkauf-Hinweis, Wasser-Zähler</li></ul>
+      <div class="sub">Admin</div>
+      <ul><li>Rollen &amp; Rechte</li><li>Mitglieder &amp; Pakete</li><li>Kurse, Buchungen, Kalender</li><li>Training &amp; Check-up</li><li>Dienstplan, Stempeluhr, Stundenzettel, Urlaub</li><li>Kasse &amp; Bestand</li><li>Finanzen</li><li>Wachstumssimulator</li><li>Aufgaben, News, Website</li></ul></div>
+    <div class="phase"><span class="pill p-two">Phase 2</span>
+      <ul><li>NFC-Einstempeln für Mitarbeiter</li><li>Eintragen während des Trainings (Mitglieder)</li><li>Apple Health / Google Health Connect, Schritte zählen zum Aktivitätslevel</li><li>CRM mit Übernahme als Mitglied</li><li>Automatik-Regeln</li><li>Zeitkorrekturen, Zeit nach Tätigkeit</li><li>Bestellungen, Lieferanten, Sammelrechnung</li><li>Mitglieder-Import</li></ul></div>
+    <div class="phase"><span class="pill p-later">Später</span>
+      <ul><li>Website-Struktur selbst anpassen</li><li>Punkte, Challenges, Umfragen</li><li>Foto vom Papierplan auslesen</li><li>Apple-Kalender, DATEV-Export</li><li>Auswertungen: Auslastung, Inaktive</li><li>Für mehrere Personen buchen</li><li>Übungsvideos</li></ul></div>
+  </div>
+</section>
+
+<!-- 7. NFC & Apple Health -->
+<section id="ideen">
+  <span class="sec-num">7 · NFC &amp; Apple Health</span>
+  <h2>NFC-Check-in und Apple Health</h2>
+  <p class="intro">Beides braucht die echten Apps, im Browser geht es nicht. Der NFC-Check-in für Mitglieder kommt in <b>Phase 1</b>, Apple Health in Phase 2.</p>
+  <div class="two">
+    <div class="card">
+      <div class="label" style="color:var(--accent)">Phase 1 · NFC-Check-in</div>
+      <h3>Training startet nur im Studio</h3>
+      <p>Im Studio liegt ein kleiner NFC-Chip (Aufkleber, ca. 1 € pro Stück). Das Mitglied hält das Handy kurz daran, und das Training startet in der App.</p>
+      <ul>
+        <li><b>Für alle Trainings:</b> Kleingruppe, Personal Training und freies Training</li>
+        <li><b>Anwesenheit automatisch:</b> Der Trainer sieht sofort, wer da ist</li>
+        <li><b>Zeit läuft mit:</b> Beginn und Ende werden gespeichert, die Trainingsdauer steht in der Statistik</li>
+        <li><b>Eintragen erst nach dem Auschecken:</b> Solange man eingecheckt ist, sperrt die App das Eintragen. Ausnahme: der Trainer im Personal Training auf dem iPad</li>
+        <li><b>Ohne Handy:</b> Der Trainer checkt von Hand ein</li>
+        <li><b>Für das Team (Phase 2):</b> Mitarbeiter stempeln am selben Chip ein, im Homeoffice von Hand</li>
+      </ul>
+      <p class="small">Geht mit iPhone und den meisten Android-Handys. Im Browser auf dem iPhone nicht, dafür gibt es einen QR-Code als Ersatz. Den Chip könnte man abfotografieren und nachmachen. Dagegen hilft eine zusätzliche Prüfung, ob das Handy im Studio-WLAN oder in der Nähe ist.</p>
+    </div>
+    <div class="card">
+      <div class="label" style="color:var(--accent)">Phase 2 · Apple Health</div>
+      <h3>Gesundheitsdaten verbinden</h3>
+      <p>Das Mitglied erlaubt der App, Daten aus Apple Health (iPhone) oder Health Connect (Android) zu lesen und dorthin zu schreiben.</p>
+      <ul>
+        <li><b>Lesen:</b> Gewicht von der smarten Waage, Schritte, Puls</li>
+        <li><b>Schrittzähler:</b> Die Schritte vom Handy zählen zum Aktivitätslevel</li>
+        <li><b>Schreiben:</b> Ein MPT-Training erscheint als Workout in Apple Health</li>
+        <li><b>Nicht:</b> Die Fragen im Wochen-Check-in werden nicht vorausgefüllt. Die beantwortet das Mitglied immer selbst.</li>
+      </ul>
+      <p class="small">Was genau sinnvoll ist, legen wir fest, wenn die Apps stehen. Nur mit ausdrücklicher Zustimmung des Mitglieds, jede Datenart einzeln. Es sind Gesundheitsdaten, also gelten die strengen Datenschutzregeln.</p>
+    </div>
+  </div>
+  <div class="chain"><h3>So sieht ein Training mit NFC aus</h3>
+    <ul class="steps"><li class="m">Handy an den Chip</li><li class="arrow">→</li><li class="m">Training startet, Zeit läuft</li><li class="arrow">→</li><li class="a">Trainer sieht: ist da</li><li class="arrow">→</li><li class="m">Werte auf Papier</li><li class="arrow">→</li><li class="m">Auschecken</li><li class="arrow">→</li><li class="m">In der App nachtragen</li><li class="arrow">→</li><li class="m">Statistik</li></ul></div>
+</section>
+
+<!-- 8. Was nicht geht -->
+<section id="nicht">
+  <span class="sec-num">8 · Grenzen</span>
+  <h2>Was das System nicht macht</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Thema</th><th>Stand</th><th>Was das heißt</th></tr></thead>
+      <tbody>
+        <tr><td>Online bezahlen</td><td class="nw"><span class="pill p-no">Nicht geplant</span></td><td>Kunden zahlen nicht in der App. Pakete per Überweisung, Shop im Studio.</td></tr>
+        <tr><td>Kasse mit TSE</td><td class="nw"><span class="pill p-no">Erst mal nicht</span></td><td>Die Kasse ist eine interne Verkaufsliste ohne TSE. So entschieden. Sollte sich das ändern, sprechen wir mit der Steuerberatung.</td></tr>
+        <tr><td>Lastschrift</td><td class="nw"><span class="pill p-no">Nicht geplant</span></td><td>Bezahlt wird per Überweisung. Das Studio markiert, was eingegangen ist.</td></tr>
+        <tr><td>Selbst registrieren</td><td class="nw"><span class="pill p-no">Nicht geplant</span></td><td>Den Zugang legt immer das Team an und schickt eine Einladung.</td></tr>
+        <tr><td>Windows-App</td><td class="nw"><span class="pill p-no">Nicht geplant</span></td><td>Auf Windows läuft /admin im Browser. Das kann dasselbe.</td></tr>
+        <tr><td>Ohne Internet</td><td class="nw"><span class="pill p-no">Nicht geplant</span></td><td>Die Apps brauchen Internet, weil alle Daten auf dem Server liegen.</td></tr>
+        <tr><td>Website-Struktur</td><td class="nw"><span class="pill p-later">Später</span></td><td>Inhalte ändern ja. Seiten und Struktur selbst anpassen kommt später, nicht in Phase 1.</td></tr>
+        <tr><td>Rechtstexte</td><td class="nw"><span class="pill p-no">Nicht unsere Aufgabe</span></td><td>Mehrwertsteuersätze und Datenschutztexte stellt MPT mit Fachleuten fest. Wir bauen sie dann ein.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 9. Malus Startpaket -->
+<section id="malu">
+  <span class="sec-num">9 · Malus Startpaket</span>
+  <h2>Was wir daraus übernehmen</h2>
+  <p class="intro">Malu hat einen klickbaren Prototyp und eine Swift-App für iPhone, iPad und Mac geschickt. Entschieden: Die Swift-App wird durch die Admin-App ersetzt. Viel davon ist aber wertvoll:</p>
+  <div class="two">
+    <div class="card">
+      <div class="label" style="color:var(--accent)">Übernehmen wir</div>
+      <ul>
+        <li>Den Prototyp als Vorlage für Aussehen und Abläufe der Admin-App</li>
+        <li>Die Rechenregeln: Rohertrag, Personalkosten, Paketende, Planung, Finanzen je Bereich</li>
+        <li>Die Testzahlen, damit unsere Ergebnisse mit dem Prototyp übereinstimmen</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="label" style="color:var(--no)">Ersetzen wir</div>
+      <ul>
+        <li>iCloud-Speicher → eigener Server mit einer Datenbank</li>
+        <li>Rechte nur in der App → Rechte prüft der Server</li>
+        <li>Rolle pro Gerät wählen → persönlicher Login</li>
+        <li>Swift-Oberfläche → dieselbe Technik wie die Mitglieder-App, damit beide Apps zusammen gepflegt werden</li>
+      </ul>
+    </div>
+  </div>
+  <p class="caption">Testen geht trotzdem direkt auf dem iPhone: Die Admin-App kommt per TestFlight aufs Handy und spricht mit einem Test-Server mit Beispieldaten.</p>
+</section>
+
+<!-- 10. Entschieden -->
+<section id="entschieden">
+  <span class="sec-num">10 · Entschieden</span>
+  <h2>Was MPT schon beantwortet hat</h2>
+  <p class="intro">Malus Antworten vom 4. Dezember und die Ergänzungen vom 5. Dezember. Alles davon ist oben im Konzept eingearbeitet.</p>
+  <div class="dbox">
+    <div class="qgroup">
+      <h3>Reihenfolge</h3>
+      <ul>
+        <li>Reihenfolge passt, Finanzen kommt in Phase 1</li>
+        <li>Malus Swift-App wird ersetzt</li>
+        <li>NFC-Check-in für Mitglieder in Phase 1, Apple Health in Phase 2</li>
+        <li>Website-Struktur anpassen: später</li>
+      </ul>
+    </div>
+    <div class="qgroup">
+      <h3>Pakete &amp; Geld</h3>
+      <ul>
+        <li>Heute keine Verträge, künftig Pakete über 3, 6, 9 oder 12 Monate</li>
+        <li>Bezahlt wird per Überweisung</li>
+        <li>Mehrwertsteuer 19 %, kann sich ab Januar ändern (Physio)</li>
+        <li>Kasse erst mal ohne TSE</li>
+        <li>Bereiche: alle außer Massage</li>
+      </ul>
+    </div>
+    <div class="qgroup">
+      <h3>Personal</h3>
+      <ul>
+        <li>Soll-Stunden, Stundensatz und Urlaubstage trägt der Chef pro Mitarbeiter selbst ein</li>
+        <li>Dienstplan mit freien Zeiten, in Phase 1</li>
+        <li>News senden: Chef und 1 bis 2 Mitarbeiter mit Recht</li>
+        <li>Einstempeln per NFC, im Homeoffice von Hand</li>
+      </ul>
+    </div>
+    <div class="qgroup">
+      <h3>Buchen</h3>
+      <ul>
+        <li>Absagen: Kleingruppe 6 Stunden, Personal Training 24 Stunden vorher</li>
+        <li>Späte Absage Kleingruppe: Platz wird frei, zählt als teilgenommen</li>
+        <li>Warteliste: Push „Platz frei“, Mitglied bestätigt</li>
+        <li>Personal Training 60 Min., Check-up 15 bis 30 Min.</li>
+        <li>NFC-Check-in für alle Trainings, Trainer kann von Hand einchecken</li>
+      </ul>
+    </div>
+    <div class="qgroup">
+      <h3>Mitglieder</h3>
+      <ul>
+        <li>Während des Trainings auf Papier, nach dem Auschecken in der App nachtragen (alle Mitglieder)</li><li>Personal Training: Trainer trägt währenddessen auf dem iPad ein</li><li>Supplement-Erinnerung und Wasser-Zähler am Ende von Phase 1</li>
+        <li>Werte im Trainingsplan, Trainer darf überarbeiten</li>
+        <li>Ende der Testphase: Ergebnis zeigen, Paket anbieten</li>
+        <li>Check-up frühestens alle 3, spätestens alle 6 Wochen</li>
+        <li>WhatsApp-Kanal wird nicht mehr bespielt</li>
+      </ul>
+    </div>
+    <div class="qgroup">
+      <h3>Website</h3>
+      <ul>
+        <li>Testphase Kleingruppe: 3 Monate zu je 125 € im Monat</li>
+        <li>Personal Training: ab 240 € im Monat</li>
+        <li>Golf-Simulator raus, nur Golf-Training buchbar</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 11. Offene Fragen -->
+<section id="fragen">
+  <span class="sec-num">11 · Offene Fragen</span>
+  <h2>Was noch offen ist</h2>
+  <p class="intro">Ohne Antwort setzen wir einen sinnvollen Standard, der sich später ändern lässt.</p>
+  <div class="qbox">
+    <div class="qgroup">
+      <h3>Pakete</h3>
+      <ol>
+        <li>Gibt es das 9-Monats-Paket? Einmal steht 3, 6, 9 und 12, beim Ende der Testphase nur 3, 6 oder 12.</li>
+        <li>Was kostet welches Paket, und wird es bei längerer Laufzeit günstiger?</li>
+      </ol>
+    </div>
+    <div class="qgroup">
+      <h3>Buchen</h3>
+      <ol start="3">
+        <li>Richtig verstanden? Wer die Kleingruppe später als 6 Stunden vorher absagt, gibt den Platz frei, die Stunde zählt aber als teilgenommen. Gilt das auch beim Personal Training unter 24 Stunden?</li>
+        <li>Warteliste: Bekommt den Platz, wer zuerst bestätigt?</li>
+        <li>Wer ohne Absage nicht kommt: Vorschlag, die Stunde zählt als teilgenommen, und nach 3-mal bekommt der Trainer einen Hinweis. Passt das?</li>
+      </ol>
+    </div>
+    <div class="qgroup">
+      <h3>Trainer &amp; Kunden</h3>
+      <ol start="6">
+        <li>Darf jeder Trainer die Akte jedes Kunden öffnen (Kontakt, Werte, Check-ups, Notizen)? Oder nur die Akten der Kunden, die er selbst betreut?</li>
+        <li>Der MPT Score entsteht aus Schlaf, Energie, Ernährung und Training. Sollen alle vier gleich viel zählen, oder eins mehr, zum Beispiel Training?</li>
+      </ol>
+    </div>
+    <div class="qgroup">
+      <h3>Recht</h3>
+      <ol start="8">
+        <li>Wer ist Ansprechpartner für Datenschutz, Impressum und AGB?</li>
+        <li>Mehrwertsteuer ab Januar: Welcher Satz gilt dann für welche Leistung? Bitte Bescheid geben, sobald es klar ist.</li>
+      </ol>
+    </div>
+    <div class="qgroup">
+      <h3>Training &amp; Supplements</h3>
+      <ol start="10">
+        <li>Mitarbeiter einstempeln per NFC: auch schon in Phase 1 oder wie geplant in Phase 2?</li>
+        <li>Wie zählen die Schritte zum Aktivitätslevel: als fünfter Teil im MPT Score oder als eigene Anzeige?</li>
+        <li>Wasser-Zähler: Gibt es ein Tagesziel (z. B. 2,5 Liter), und legt das Studio oder das Mitglied es fest?</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- Datenschutz + Stand -->
+<section>
+  <h2>Datenschutz</h2>
+  <div class="card">
+    <p>Körperwerte, Beweglichkeits-Test, Schlaf und Supplements sind <b>Gesundheitsdaten</b>. Arbeitszeiten, Urlaub und Krankheitstage sind <b>Mitarbeiterdaten</b>. Beides ist besonders geschützt. Jeder sieht nur, was seine Rolle erlaubt, und der Server prüft das. Alles liegt in Deutschland, mit täglichen Backups. Kunden stimmen zu und können ihre Daten jederzeit abrufen oder löschen lassen. Bis zur Datenschutzprüfung arbeiten wir nur mit Beispieldaten.</p>
+  </div>
+</section>
+
+<section>
+  <h2>Wo wir stehen</h2>
+  <div class="status">
+    <div class="st"><b>Website &amp; /mitglieder</b><div class="bar"><i style="width:75%"></i></div><span>Läuft als Demo mit Beispieldaten.</span></div>
+    <div class="st"><b>/admin, bisherige Bereiche</b><div class="bar"><i style="width:60%"></i></div><span>Kunden, Buchungen, Termine, Inhalte laufen als Demo.</span></div>
+    <div class="st"><b>/admin, Malus Bereiche</b><div class="bar"><i style="width:5%"></i></div><span>Prototyp und Rechenregeln von Malu liegen als Vorlage vor.</span></div>
+    <div class="st"><b>Server</b><div class="bar"><i style="width:20%"></i></div><span>Grundgerüst und Datenbank stehen. Malus Bereiche kommen dazu.</span></div>
+    <div class="st"><b>Die zwei Apps</b><div class="bar"><i style="width:10%"></i></div><span>Entwürfe sind fertig. Bau startet, wenn der Server steht.</span></div>
+  </div>
+  <p class="caption">Balken sind grobe Schätzungen, keine Zusage.</p>
+</section>
+
+<footer>Fragen und Antworten bitte direkt an Till. Ausführliche Fassungen: „MPT Apps auf einen Blick“ und Malus „Management System – Projektübergabe“.</footer>
+
+</div>

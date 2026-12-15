@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPT App Design-Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0d0e;--card:#161618;--ink:#f1f1f1;--muted:#9a9aa0;--line:#2a2a2e;--acc:#f2611d;--ok:#22c55e}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f1efeb;--card:#fff;--ink:#141414;--muted:#6b6862;--line:#e2dfd9}}
+:root[data-theme=light]{--bg:#f1efeb;--card:#fff;--ink:#141414;--muted:#6b6862;--line:#e2dfd9}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:56px 20px 96px}
+h1{font:400 clamp(40px,6vw,68px)/1 Anton,sans-serif;text-transform:uppercase}
+h1 span{color:var(--acc)}
+.lead{color:var(--muted);max-width:720px;margin-top:14px;font-size:17px}
+.lead a{color:var(--acc);font-weight:600}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.toc a{font-size:13px;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:var(--card)}
+.pt{margin-top:72px;padding-top:36px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,380px) 1fr;gap:40px}
+.pt .n{font:700 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.pt h2{font-size:26px;line-height:1.2;letter-spacing:-.02em;margin-top:6px}
+.pt p{color:var(--muted);margin-top:10px;font-size:15px}
+.pt ul{color:var(--muted);margin:10px 0 0 18px;font-size:15px}
+.pt li{margin:4px 0}
+.st{display:inline-block;font:700 11px Inter;border-radius:999px;padding:3px 9px;margin-top:12px}
+.st.done{background:rgba(34,197,94,.14);color:var(--ok)}
+.st.rec{background:rgba(242,97,29,.14);color:var(--acc)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.cmp figure{display:flex;flex-direction:column;gap:10px}
+.cmp figcaption{font:700 12px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cmp figure:last-child figcaption{color:var(--acc)}
+code{font:500 13px ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
+@media(max-width:820px){.pt{grid-template-columns:1fr;gap:20px}}
+@media(max-width:520px){.cmp{grid-template-columns:1fr}}
+
+/* Mini-Screens: immer im dunklen App-Look */
+.m{--b:#0a0a0b;--c:#141416;--c2:#1c1c1f;--l:#26262a;--t:#f4f4f5;--mu:#8f8f98;background:var(--b);color:var(--t);border-radius:28px;padding:16px;border:6px solid #000;box-shadow:0 0 0 1px #333;font-family:Inter,sans-serif;min-height:250px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.m .d{font-family:Anton,sans-serif;text-transform:uppercase;font-weight:400;line-height:1}
+.m .c{background:var(--c);border:1px solid var(--l);border-radius:16px;padding:12px}
+.m .lb{font:700 9px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.m .mu{color:var(--mu)}
+.m .o{color:#f2611d}
+.m .r{display:flex;align-items:center;gap:8px}
+.m .g{flex:1;min-width:0}
+.m .dot{width:26px;height:26px;border-radius:50%;background:var(--c);border:1px solid var(--l);flex:0 0 auto}
+.m .av{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#f2611d,#ffb27d);flex:0 0 auto}
+.m .bar{height:5px;border-radius:5px;background:var(--l);overflow:hidden}
+.m .bar i{display:block;height:100%;border-radius:5px}
+.m .pill{display:inline-block;font:700 9px Inter;border-radius:999px;padding:3px 7px}
+.m .sq{width:22px;height:22px;border-radius:7px;flex:0 0 auto}
+.m .row{display:flex;align-items:center;gap:10px;padding:8px 10px;font:600 11px Inter}
+.m .row+.row{border-top:1px solid var(--l)}
+.m .tb{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px 10px;border-top:1px solid var(--l);background:rgba(10,10,11,.9);font:600 9px Inter;color:var(--mu);text-align:center}
+.m .tb span::before{content:"";display:block;width:16px;height:16px;margin:0 auto 3px;border-radius:5px;border:1.5px solid currentColor}
+.m .tb .on{color:#f2611d}
+.m .btn{background:#f2611d;color:#0a0a0b;border-radius:999px;padding:9px;text-align:center;font:800 11px Inter}
+.m .ghost{border:1px solid var(--l);border-radius:999px;padding:9px;text-align:center;font:700 11px Inter}
+.m .glass{position:absolute;left:0;right:0;top:0;height:54px;background:rgba(20,20,22,.7);backdrop-filter:blur(10px);border-bottom:1px solid var(--l);display:flex;align-items:flex-end;justify-content:center;padding-bottom:9px;font:700 12px Inter;z-index:2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Design-Review <span>MPT App</span></h1>
+  <p class="lead">Was ich nach den Apple-Design-Prinzipien (Klarheit, Hierarchie, direkte Rückmeldung, flüssige Bewegung) an der Klickdemo verbessern würde. Je Punkt ein Vergleich: links wie es war oder ist, rechts der Vorschlag. Grün markierte Punkte sind schon in der <a href="app-demo.html">Klickdemo</a> umgesetzt.</p>
+  <nav class="toc">
+    <a href="#p1">1 · Abstände</a><a href="#p2">2 · Großer Titel</a><a href="#p3">3 · Listen statt Kacheln</a><a href="#p4">4 · Buchungsart</a><a href="#p5">5 · Orange sparsam</a><a href="#p6">6 · Schriften</a><a href="#p7">7 · Tab-Namen</a><a href="#p8">8 · Bewegung</a><a href="#p9">9 · Haptik</a><a href="#p10">10 · Zugänglichkeit</a>
+  </nav>
+
+  <!-- 1 -->
+  <section class="pt" id="p1">
+    <div>
+      <div class="n">01 · Craft</div>
+      <h2>Ein festes Abstands-Raster statt Gefühl</h2>
+      <p>Apple: Jeder Abstand ist eine bewusste Entscheidung. Vorher klebten Untertitel und Titel aneinander, die Punkte unter den Tagen saßen direkt an der Zahl.</p>
+      <ul><li>Seitenrand 20 px, Karten innen 16 px</li><li>14 px zwischen Karten, 28 px vor einem neuen Abschnitt</li><li>Alles in 4er-Schritten (4, 8, 12, 16, 20, 28)</li><li>Tag-Pillen höher, Punkt mit eigenem Abstand</li></ul>
+      <span class="st done">umgesetzt</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Vorher</figcaption><div class="m">
+        <div class="r"><div class="g"><div class="mu" style="font-size:9px">Woche 48</div><div class="d" style="font-size:22px">Buchen</div></div><span class="dot"></span><span class="av"></span></div>
+        <div class="c" style="margin-top:6px;padding:4px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;font:700 9px Inter;text-align:center"><span style="background:#f2611d;color:#0a0a0b;border-radius:8px;padding:5px">Kleingruppe</span><span class="mu" style="padding:5px">Personal</span><span class="mu" style="padding:5px">Checkup</span></div>
+        <div style="display:flex;gap:4px;margin-top:6px"><div class="c" style="padding:4px 0;flex:1;text-align:center;font:700 12px Inter;background:#f2611d;color:#0a0a0b">25<div style="width:4px;height:4px;border-radius:50%;background:#0a0a0b;margin:0 auto"></div></div><div class="c" style="padding:4px 0;flex:1;text-align:center;font:700 12px Inter">26<div style="width:4px;height:4px;border-radius:50%;background:#f2611d;margin:0 auto"></div></div><div class="c" style="padding:4px 0;flex:1;text-align:center;font:700 12px Inter">27</div><div class="c" style="padding:4px 0;flex:1;text-align:center;font:700 12px Inter">28</div></div>
+      </div></figure>
+      <figure><figcaption>Vorschlag</figcaption><div class="m">
+        <div class="r" style="justify-content:flex-end"><span class="dot"></span><span class="av"></span></div>
+        <div class="mu" style="font:600 11px Inter;margin-top:12px">Kalenderwoche 48</div><div class="d" style="font-size:28px;margin-top:4px">Buchen</div>
+        <div style="display:flex;gap:6px;margin-top:16px"><div class="c" style="padding:8px 0 12px;flex:1;text-align:center;font:800 13px Inter;background:#f2611d;color:#0a0a0b;border-color:#f2611d">25<div style="width:4px;height:4px;border-radius:50%;background:#0a0a0b;margin:5px auto 0"></div></div><div class="c" style="padding:8px 0 12px;flex:1;text-align:center;font:800 13px Inter">26<div style="width:4px;height:4px;border-radius:50%;background:#f2611d;margin:5px auto 0"></div></div><div class="c" style="padding:8px 0 12px;flex:1;text-align:center;font:800 13px Inter">27</div><div class="c" style="padding:8px 0 12px;flex:1;text-align:center;font:800 13px Inter">28</div></div>
+      </div></figure>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="pt" id="p2">
+    <div>
+      <div class="n">02 · Materialien &amp; Wegfindung</div>
+      <h2>Großer Titel, der beim Scrollen in eine gläserne Leiste wandert</h2>
+      <p>Wie in iOS: oben steht groß, wo man ist. Beim Scrollen schrumpft der Titel in eine halbtransparente Leiste, Glocke und Profil bleiben sichtbar. Inhalte laufen unter Leiste und Tabbar durch, statt an harten Kanten zu enden.</p>
+      <p>In React Native: <code>headerLargeTitle</code> im Native Stack, <code>BlurView</code> aus <code>expo-blur</code> für Leiste und Tabbar.</p>
+      <span class="st done">umgesetzt</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Oben</figcaption><div class="m">
+        <div class="r" style="justify-content:flex-end"><span class="dot"></span><span class="av"></span></div>
+        <div class="mu" style="font:600 11px Inter;margin-top:12px">Mittwoch, 25. November</div><div class="d" style="font-size:30px;margin-top:4px">Hey Lena</div>
+        <div class="c" style="margin-top:14px;height:70px"></div><div class="c" style="margin-top:10px;height:40px;background:#f2611d;border:0"></div>
+      </div></figure>
+      <figure><figcaption>Gescrollt</figcaption><div class="m" style="padding-top:64px">
+        <div class="glass"><span>Hey Lena</span></div>
+        <div class="c" style="height:60px;opacity:.6;margin-top:-30px"></div>
+        <div class="c" style="margin-top:10px;height:40px;background:#f2611d;border:0"></div>
+        <div class="c" style="margin-top:10px;height:56px"></div>
+      </div></figure>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="pt" id="p3">
+    <div>
+      <div class="n">03 · Hierarchie</div>
+      <h2>Gruppierte Listen statt einer Wand aus gleichen Kacheln</h2>
+      <p>Viele gleich große Kacheln sagen: alles ist gleich wichtig. Apple ordnet nach Nähe und Bedeutung: Wichtiges groß, Navigation als gruppierte Liste mit Icon, Titel und Wert rechts. Das liest sich wie die iOS-Einstellungen, also vertraut.</p>
+      <p>In der Demo umschaltbar: Home A/B/C und Mehr A/B/C.</p>
+      <span class="st done">als Varianten umgesetzt</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Vorher</figcaption><div class="m">
+        <div class="r"><span class="av" style="width:34px;height:34px"></span><div class="g" style="font:700 11px Inter">Lena Meyer</div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><div class="c" style="height:52px"><span class="sq" style="display:block;background:rgba(242,97,29,.2)"></span></div><div class="c" style="height:52px"><span class="sq" style="display:block;background:rgba(242,97,29,.2)"></span></div><div class="c" style="height:52px"><span class="sq" style="display:block;background:rgba(242,97,29,.2)"></span></div><div class="c" style="height:52px"><span class="sq" style="display:block;background:rgba(242,97,29,.2)"></span></div></div>
+        <div class="c" style="margin-top:8px;padding:0"><div class="row">WhatsApp-Kanal</div><div class="row">Einstellungen</div></div>
+      </div></figure>
+      <figure><figcaption>Vorschlag</figcaption><div class="m">
+        <div class="c r"><span class="av" style="width:34px;height:34px"></span><div class="g" style="font:700 11px Inter">Lena Meyer<div class="mu" style="font-weight:500;font-size:9px">Semi-Personal</div></div></div>
+        <div class="lb" style="margin:12px 4px 6px">Mein Training</div>
+        <div class="c" style="padding:0"><div class="row"><span class="sq" style="background:#f2611d"></span><span class="g">Belohnungen</span><span class="mu">1.240 P</span></div><div class="row"><span class="sq" style="background:#f2611d"></span><span class="g">Meine Supps</span><span class="o">1 bald leer</span></div></div>
+        <div class="lb" style="margin:12px 4px 6px">Studio</div>
+        <div class="c" style="padding:0"><div class="row"><span class="sq" style="background:#1c1c1f;border:1px solid #333"></span><span class="g">Shop</span><span class="mu">Anfragen</span></div></div>
+      </div></figure>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="pt" id="p4">
+    <div>
+      <div class="n">04 · Einfachheit</div>
+      <h2>Die Buchungsart als richtige Auswahl, „Meine Termine“ als Karussell</h2>
+      <p>Das kleine orange Segment war zu leicht zu übersehen, obwohl es die wichtigste Entscheidung der Seite ist. Drei Auswahlkarten mit Icon und Kurzinfo machen klar, was man bucht. Die eigenen Termine stehen darunter als Karussell, ein neuer Vorschlag vom Coach ist orange umrandet.</p>
+      <span class="st done">umgesetzt</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Vorher</figcaption><div class="m">
+        <div class="c" style="padding:4px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;font:700 9px Inter;text-align:center"><span style="background:#f2611d;color:#0a0a0b;border-radius:8px;padding:6px">Kleingruppe</span><span class="mu" style="padding:6px">Personal</span><span class="mu" style="padding:6px">Checkup</span></div>
+        <div class="c r" style="margin-top:8px"><span class="sq" style="background:rgba(242,97,29,.2)"></span><div class="g" style="font:700 11px Inter">Meine Termine<div class="mu" style="font-weight:500;font-size:9px">7 anstehend · <span class="o">1 neuer Vorschlag</span></div></div></div>
+      </div></figure>
+      <figure><figcaption>Vorschlag</figcaption><div class="m">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><div class="c" style="border-color:#f2611d;background:rgba(242,97,29,.12)"><span class="sq" style="display:block;background:#f2611d"></span><div style="font:800 10px Inter;margin-top:8px">Kleingruppe</div><div class="mu" style="font-size:8px">max. 6</div></div><div class="c"><span class="sq" style="display:block;background:rgba(242,97,29,.2)"></span><div style="font:800 10px Inter;margin-top:8px">Personal</div><div class="mu" style="font-size:8px">1:1</div></div><div class="c"><span class="sq" style="display:block;background:rgba(242,97,29,.2)"></span><div style="font:800 10px Inter;margin-top:8px">Checkup</div><div class="mu" style="font-size:8px">45 Min.</div></div></div>
+        <div class="lb" style="margin:14px 0 6px">Deine Termine</div>
+        <div style="display:flex;gap:6px"><div class="c" style="flex:0 0 42%"><div class="lb">Morgen</div><div style="font:800 15px Inter">17:00</div><div class="mu" style="font-size:9px">Semi-Personal</div></div><div class="c" style="flex:0 0 42%;border-color:#f2611d"><div class="lb">Mo 30.11.</div><div style="font:800 15px Inter">14:30</div><div class="o" style="font:700 9px Inter">Neuer Vorschlag</div></div><div class="c" style="flex:0 0 20%"></div></div>
+      </div></figure>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="pt" id="p5">
+    <div>
+      <div class="n">05 · Klarheit</div>
+      <h2>Orange nur für die eine Hauptaktion und den aktiven Zustand</h2>
+      <p>Im Moment ist fast alles orange: Buttons, Balken, Icons, Pillen, Hinweise. Dann sticht nichts mehr heraus. Vorschlag: Orange bekommt nur, was man jetzt tun soll (Buchen, Recap) und was aktiv ist (Tab, gewählter Tag). Fortschritt in Weiß, Erfolg in Grün, Icons neutral.</p>
+      <span class="st rec">Empfehlung, noch nicht umgesetzt</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Jetzt</figcaption><div class="m">
+        <div class="c"><div class="r"><span class="sq" style="background:rgba(242,97,29,.25)"></span><div class="g" style="font:700 11px Inter">Semi-Personal</div><span class="pill" style="background:rgba(242,97,29,.2);color:#f2611d">2 frei</span></div><div class="bar" style="margin-top:10px"><i style="width:66%;background:#f2611d"></i></div></div>
+        <div class="c" style="margin-top:8px"><div class="r"><span class="sq" style="background:rgba(242,97,29,.25)"></span><div class="g" style="font:700 11px Inter">Streak</div><span class="o" style="font:800 14px Inter">7</span></div><div class="bar" style="margin-top:10px"><i style="width:66%;background:#f2611d"></i></div></div>
+        <div class="btn" style="margin-top:12px">Buchen</div>
+      </div></figure>
+      <figure><figcaption>Vorschlag</figcaption><div class="m">
+        <div class="c"><div class="r"><span class="sq" style="background:#1c1c1f;border:1px solid #333"></span><div class="g" style="font:700 11px Inter">Semi-Personal</div><span class="pill" style="background:rgba(34,197,94,.14);color:#22c55e">2 frei</span></div><div class="bar" style="margin-top:10px"><i style="width:66%;background:#f4f4f5"></i></div></div>
+        <div class="c" style="margin-top:8px"><div class="r"><span class="sq" style="background:#1c1c1f;border:1px solid #333"></span><div class="g" style="font:700 11px Inter">Streak</div><span style="font:800 14px Inter">7</span></div><div class="bar" style="margin-top:10px"><i style="width:66%;background:#f4f4f5"></i></div></div>
+        <div class="btn" style="margin-top:12px">Buchen</div>
+      </div></figure>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="pt" id="p6">
+    <div>
+      <div class="n">06 · Typografie</div>
+      <h2>Anton für große Titel und Zahlen, Inter für alles darunter</h2>
+      <p>Anton ist eine Plakatschrift: stark ab etwa 28 px, aber bei Abschnittstiteln um 18 px wirkt sie gedrängt und schreit. Apple baut Hierarchie aus Größe, Gewicht und Laufweite zusammen. Abschnittstitel daher in Inter Bold 20 px mit leicht negativer Laufweite (-0,02 em). Kleine Labels in Großbuchstaben bekommen dafür etwas mehr Laufweite.</p>
+      <span class="st rec">Empfehlung, noch nicht umgesetzt</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Jetzt</figcaption><div class="m">
+        <div class="r"><div class="d g" style="font-size:16px">Letzte Trainings</div><span class="o" style="font:600 10px Inter">Alle</span></div>
+        <div class="c" style="margin-top:8px;padding:0"><div class="row">Semi-Personal</div><div class="row">Functional Athletik</div></div>
+        <div class="r" style="margin-top:14px"><div class="d g" style="font-size:16px">News</div><span class="o" style="font:600 10px Inter">Alle anzeigen</span></div>
+      </div></figure>
+      <figure><figcaption>Vorschlag</figcaption><div class="m">
+        <div class="r"><div class="g" style="font:800 17px Inter;letter-spacing:-.02em">Letzte Trainings</div><span class="o" style="font:600 10px Inter">Alle</span></div>
+        <div class="c" style="margin-top:8px;padding:0"><div class="row">Semi-Personal</div><div class="row">Functional Athletik</div></div>
+        <div class="r" style="margin-top:14px"><div class="g" style="font:800 17px Inter;letter-spacing:-.02em">News</div><span class="o" style="font:600 10px Inter">Alle anzeigen</span></div>
+      </div></figure>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="pt" id="p7">
+    <div>
+      <div class="n">07 · Vertrautheit</div>
+      <h2>Tabs nach ihrem Inhalt benennen: „Heute“ statt „Home“</h2>
+      <p>Apple rät zu konkreten Namen statt Oberbegriffen. „Home“ sagt nicht, was dort ist. „Heute“ schon: der heutige Termin, fällige Aufgaben, die Woche. „Mehr“ kann so bleiben, das kennt man aus iOS. Du hattest „Home“ festgelegt, deshalb nur als Vorschlag.</p>
+      <span class="st rec">Empfehlung</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Jetzt</figcaption><div class="m" style="min-height:120px"><div class="tb"><span class="on">Home</span><span>Statistik</span><span>Buchen</span><span>Mehr</span></div></div></figure>
+      <figure><figcaption>Vorschlag</figcaption><div class="m" style="min-height:120px"><div class="tb"><span class="on">Heute</span><span>Fortschritt</span><span>Buchen</span><span>Mehr</span></div></div></figure>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="pt" id="p8">
+    <div>
+      <div class="n">08 · Flüssige Bewegung</div>
+      <h2>Sofort reagieren, ziehen lassen, mit Schwung schließen</h2>
+      <ul>
+        <li><b style="color:var(--ink)">Beim Drücken</b> geben Karten und Buttons sofort nach (leicht kleiner), nicht erst beim Loslassen.</li>
+        <li><b style="color:var(--ink)">Sheets</b> lassen sich am Griff nach unten ziehen. Sie folgen dem Finger 1:1, nach oben federn sie nach. Die Geschwindigkeit beim Loslassen entscheidet, ob es schließt: ein kurzes Wischen reicht.</li>
+        <li><b style="color:var(--ink)">Weniger Bewegung</b> in den Systemeinstellungen schaltet Animationen ab.</li>
+      </ul>
+      <p>In React Native: <code>react-native-reanimated</code> (Federn ohne Überschwingen als Standard), <code>@gorhom/bottom-sheet</code> für Sheets, <code>useReducedMotion()</code>.</p>
+      <span class="st done">in der Demo umgesetzt, Sheet am Griff ziehen</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Vorher</figcaption><div class="m"><div style="margin-top:auto" class="c"><div style="width:30px;height:4px;border-radius:2px;background:#333;margin:0 auto 10px"></div><div class="d" style="font-size:18px">Semi-Personal</div><div class="btn" style="margin-top:10px">Verbindlich buchen</div><div class="mu" style="font-size:9px;text-align:center;margin-top:6px">nur über den Hintergrund schließbar</div></div></div></figure>
+      <figure><figcaption>Vorschlag</figcaption><div class="m"><div style="margin-top:auto;transform:translateY(18px)" class="c"><div style="width:30px;height:4px;border-radius:2px;background:#f2611d;margin:0 auto 10px"></div><div class="d" style="font-size:18px">Semi-Personal</div><div class="btn" style="margin-top:10px">Verbindlich buchen</div><div class="o" style="font-size:9px;text-align:center;margin-top:6px;font-weight:700">↓ am Griff ziehen und schließen</div></div></div></figure>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section class="pt" id="p9">
+    <div>
+      <div class="n">09 · Mehrere Sinne</div>
+      <h2>Haptik nur bei Momenten, die zählen</h2>
+      <p>Bild, Ton und Vibration müssen im selben Moment kommen und zum Auslöser passen. Sparsam einsetzen, sonst nimmt man sie nicht mehr wahr:</p>
+      <ul><li>Erfolg: Buchung bestätigt, von der Warteliste nachgerückt, Badge freigeschaltet</li><li>Warnung: Termin absagen</li><li>Auswahl: Tag oder Skalenwert gewählt (leichtes Tippen)</li></ul>
+      <p>In React Native: <code>expo-haptics</code> mit <code>notificationAsync(Success)</code> und <code>selectionAsync()</code>.</p>
+      <span class="st rec">Empfehlung für die echte App</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Erfolg</figcaption><div class="m" style="justify-content:center;align-items:center;text-align:center;gap:10px"><div style="width:54px;height:54px;border-radius:50%;background:rgba(34,197,94,.15);display:grid;place-items:center;color:#22c55e;font:800 26px Inter">✓</div><div style="font:800 13px Inter">Gebucht!</div><div class="mu" style="font-size:10px">+ kurze Vibration „Erfolg“</div></div></figure>
+      <figure><figcaption>Auswahl</figcaption><div class="m" style="justify-content:center;gap:10px"><div style="display:grid;grid-template-columns:repeat(9,1fr);gap:3px"><span class="c" style="padding:6px 0;text-align:center;font:800 10px Inter">5</span><span class="c" style="padding:6px 0;text-align:center;font:800 10px Inter">6</span><span class="c" style="padding:6px 0;text-align:center;font:800 10px Inter;background:#f2611d;color:#0a0a0b;border-color:#f2611d">8</span><span class="c" style="padding:6px 0;text-align:center;font:800 10px Inter">9</span><span class="c" style="padding:6px 0;text-align:center;font:800 10px Inter">10</span></div><div class="mu" style="font-size:10px;text-align:center">+ ganz leichtes Tippen pro Wert</div></div></figure>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="pt" id="p10">
+    <div>
+      <div class="n">10 · Flexibilität</div>
+      <h2>Für alle bedienbar: Tippflächen, Textgröße, Kontrast</h2>
+      <ul>
+        <li>Tippflächen mindestens 44 × 44 pt. Glocke und Profil sind mit 38 px etwas zu klein, ebenso die Ja/Nein-Knöpfe im Recap.</li>
+        <li>Die eingestellte Textgröße des Systems (Dynamic Type) respektieren. Karten wachsen mit, nichts wird abgeschnitten.</li>
+        <li>Grauer Text auf Karten liegt bei etwa 5,5 : 1 und ist damit gut. Kleiner grauer Text unter 12 px sollte nicht dunkler werden.</li>
+        <li>Im Lightmode wird das Orange etwas dunkler (#EA5A14), damit weißer Text darauf lesbar bleibt.</li>
+        <li>Icons wie die Glocke brauchen eine Beschriftung für VoiceOver („Neuigkeiten, 3 ungelesen“).</li>
+      </ul>
+      <span class="st rec">teilweise umgesetzt</span>
+    </div>
+    <div class="cmp">
+      <figure><figcaption>Jetzt · 38 px</figcaption><div class="m" style="min-height:120px;justify-content:center"><div class="r" style="justify-content:center;gap:10px"><span class="dot" style="width:30px;height:30px"></span><span class="av" style="width:30px;height:30px"></span></div></div></figure>
+      <figure><figcaption>Vorschlag · 44 pt Tippfläche</figcaption><div class="m" style="min-height:120px;justify-content:center"><div class="r" style="justify-content:center;gap:6px"><span style="padding:4px;border:1px dashed #f2611d;border-radius:50%"><span class="dot" style="display:block;width:30px;height:30px"></span></span><span style="padding:4px;border:1px dashed #f2611d;border-radius:50%"><span class="av" style="display:block;width:30px;height:30px"></span></span></div></div></figure>
+    </div>
+  </section>
+</div>
+</body>
+</html>

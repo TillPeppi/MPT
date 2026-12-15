@@ -1,0 +1,427 @@
+<title>MPT Apps auf einen Blick</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: eine Spalte zum Lesen, Abläufe als Schritt-Ketten, Fragen als eigener Kasten unter jedem Punkt */
+:root{
+  --page:#f4f2ee; --surface:#ffffff; --surface-2:#ecebe6; --line:#dedcd5;
+  --text:#16161a; --soft:#45454c; --muted:#6c6b70;
+  --accent:#e2540f; --accent-soft:rgba(226,84,15,.10);
+  --coach:#2f5d8a; --coach-soft:rgba(47,93,138,.10);
+  --q:#9a6a00; --q-bg:#fff6dc; --q-line:#f0dca0;
+  --later:#6c6b70; --later-bg:#ecebe6;
+  --display:"Anton","Impact","Arial Narrow",sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --page:#0f0f11; --surface:#18181c; --surface-2:#222227; --line:#2f2f36;
+  --text:#f3f3f4; --soft:#cfcfd4; --muted:#9a9aa3;
+  --accent:#f47634; --accent-soft:rgba(244,118,52,.14);
+  --coach:#7fb0e0; --coach-soft:rgba(127,176,224,.13);
+  --q:#f2c75c; --q-bg:#2a2410; --q-line:#4a3f1a;
+  --later:#a5a5ad; --later-bg:#26262b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --page:#0f0f11; --surface:#18181c; --surface-2:#222227; --line:#2f2f36;
+  --text:#f3f3f4; --soft:#cfcfd4; --muted:#9a9aa3;
+  --accent:#f47634; --accent-soft:rgba(244,118,52,.14);
+  --coach:#7fb0e0; --coach-soft:rgba(127,176,224,.13);
+  --q:#f2c75c; --q-bg:#2a2410; --q-line:#4a3f1a;
+  --later:#a5a5ad; --later-bg:#26262b; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--text);font:400 16px/1.6 var(--body);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:940px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2{font-family:var(--display);font-weight:400;text-transform:uppercase;letter-spacing:.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,8vw,68px);line-height:1}
+h1 span{color:var(--accent)}
+h2{font-size:clamp(28px,5vw,40px);line-height:1.05}
+h3{font-size:19px;line-height:1.3;margin:0;text-wrap:balance}
+p{margin:0}
+.lead{color:var(--soft);font-size:18px;max-width:64ch;margin-top:14px}
+.meta{color:var(--muted);font-size:14px;margin-top:10px}
+
+/* Legende */
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.tag.now{background:var(--accent-soft);color:var(--accent)}
+.tag.later{background:var(--later-bg);color:var(--later)}
+.tag.q{background:var(--q-bg);color:var(--q)}
+
+/* Zwei Apps */
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.app{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.app .who{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.app.k .who{color:var(--accent)} .app.c .who{color:var(--coach)}
+.app h3{font-size:22px}
+.app ul{margin:0;padding-left:18px;color:var(--soft)}
+.app li{margin:2px 0}
+.device{font-size:14px;color:var(--muted)}
+
+/* Großer Ablauf */
+.journey{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.journey-scroll{overflow-x:auto}
+.journey ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:12px;min-width:780px}
+.journey li{position:relative;background:var(--surface-2);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px}
+.journey li b{font-size:15px}
+.journey li span{font-size:14px;color:var(--soft)}
+.journey li em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.journey li.k em{color:var(--accent)} .journey li.c em{color:var(--coach)} .journey li.w em{color:var(--muted)}
+.journey li:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translate(50%,-50%);color:var(--muted);font-weight:700}
+
+/* Abschnitt-Kopf */
+.section-head{display:flex;flex-direction:column;gap:8px;border-top:3px solid var(--accent);padding-top:18px}
+.section-head.c{border-top-color:var(--coach)}
+.section-head .who{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.section-head.c .who{color:var(--coach)}
+.section-head p{color:var(--soft);max-width:64ch}
+
+/* Feature-Punkte */
+.items{display:flex;flex-direction:column;gap:18px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.item-body{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.item-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.item-top h3{display:flex;align-items:baseline;gap:10px}
+.num{font-family:var(--display);font-size:22px;color:var(--accent);min-width:1.4em}
+.c-items .num{color:var(--coach)}
+.item p.what{color:var(--soft);max-width:68ch}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 4px;margin:0;padding:0;list-style:none}
+.flow li{font-size:14px;background:var(--surface-2);border-radius:8px;padding:5px 10px}
+.flow li.arrow{background:none;padding:0 2px;color:var(--muted)}
+.flow li.hl{background:var(--accent-soft);color:var(--text)}
+.c-items .flow li.hl{background:var(--coach-soft)}
+.note{font-size:14px;color:var(--muted)}
+
+.questions{background:var(--q-bg);border-top:1px solid var(--q-line);padding:14px 22px 16px}
+.questions h4{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--q)}
+.questions ul{margin:0;padding-left:20px;color:var(--text)}
+.questions li{margin:3px 0;font-size:15px}
+
+/* Datenschutz */
+.box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.box ul{margin:0;padding-left:18px;color:var(--soft)}
+footer{color:var(--muted);font-size:14px}
+
+@media (max-width:520px){ .item-body{padding:18px} .questions{padding:14px 18px} body{font-size:15px} }
+</style>
+
+<div class="wrap">
+
+<header>
+  <h1>MPT Apps <span>auf einen Blick</span></h1>
+  <p class="lead">Was die Kunden-App und die Studio-App können sollen, wie die Abläufe aussehen und welche Fragen MPT noch beantworten muss. Ohne Technik, nur das Wichtigste.</p>
+  <p class="meta">Stand 2. Dezember 2026 · Grundlage: Gespräch mit MPT und Entwürfe</p>
+  <div class="legend">
+    <span class="tag now">Zum Start</span>
+    <span class="tag later">Später</span>
+    <span class="tag q">? Offene Frage an MPT</span>
+  </div>
+</header>
+
+<section style="display:flex;flex-direction:column;gap:18px">
+  <h2>Zwei Apps, ein System</h2>
+  <div class="apps">
+    <div class="app k">
+      <span class="who">Für Mitglieder</span>
+      <h3>Kunden-App</h3>
+      <p class="device">Auf dem Handy (iPhone &amp; Android), dieselben Funktionen auch im Login-Bereich der Website.</p>
+      <ul>
+        <li>Training buchen und absagen</li>
+        <li>Eigenen Fortschritt sehen</li>
+        <li>Wöchentlicher Check-in und MPT Score</li>
+        <li>News, Erinnerungen, Shop</li>
+      </ul>
+    </div>
+    <div class="app c">
+      <span class="who">Für das MPT-Team</span>
+      <h3>Studio-App</h3>
+      <p class="device">Im Browser, auch auf dem Tablet im Studio. Mehrere Trainer-Zugänge möglich.</p>
+      <ul>
+        <li>Kunden aufnehmen und betreuen</li>
+        <li>Kalender, Plätze, Terminanfragen</li>
+        <li>Trainingswerte, Messungen, Check-ups eintragen</li>
+        <li>News senden, Website-Inhalte pflegen</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note">Beide Apps greifen auf dieselben Daten zu. Was der Trainer einträgt, sieht der Kunde sofort in seiner App.</p>
+</section>
+
+<section class="journey">
+  <h3>Der Weg eines neuen Kunden</h3>
+  <div class="journey-scroll">
+    <ol>
+      <li class="w"><em>Website</em><b>Interesse</b><span>Sieht die zwei Testphasen-Angebote und fragt an.</span></li>
+      <li class="c"><em>Studio-App</em><b>Kunde anlegen</b><span>Trainer legt den Kunden an und schickt eine Einladung.</span></li>
+      <li class="k"><em>Kunden-App</em><b>Zugang aktivieren</b><span>Kunde öffnet den Link und wählt sein Passwort.</span></li>
+      <li class="c"><em>Im Studio</em><b>Erster Check-up</b><span>Messung, Beweglichkeits-Test, Trainingsplan.</span></li>
+      <li class="k"><em>Kunden-App</em><b>Trainieren</b><span>Bucht Termine, füllt den Wochen-Check-in aus, sieht Fortschritt.</span></li>
+    </ol>
+  </div>
+  <div class="questions" style="border-radius:10px;border:1px solid var(--q-line)">
+    <h4>? Offene Fragen</h4>
+    <ul>
+      <li>Was passiert nach den 3 Monaten Testphase? Wechselt der Kunde in eine Mitgliedschaft, und muss die App das abbilden?</li>
+      <li>Darf sich jemand selbst registrieren, oder legt immer der Trainer den Zugang an?</li>
+      <li>Stimmen die Inhalte unter „Was bekommst du?" bei den zwei Angeboten (125 € Kleingruppe, ab 240 € Personal Training)?</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ KUNDEN-APP ============ -->
+<section style="display:flex;flex-direction:column;gap:22px">
+  <div class="section-head">
+    <span class="who">App 1</span>
+    <h2>Kunden-App</h2>
+    <p>Unten vier Reiter: <b>Home · Statistik · Buchen · Mehr</b>. Oben rechts eine Glocke für Nachrichten und das eigene Profil.</p>
+  </div>
+
+  <div class="items">
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">1</span>Startseite</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Beim Öffnen sieht der Kunde sofort, was gerade wichtig ist.</p>
+        <ul class="flow"><li>Neueste News</li><li>Letzter MPT Score</li><li>Nächste Buchungen</li><li>Letzte Trainings</li><li>Meine Supplements</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Was ist dem Kunden auf der Startseite am wichtigsten? Welche Reihenfolge?</li>
+        <li>Soll MPT selbst festlegen können, welche Kacheln erscheinen?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">2</span>Training buchen</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Drei Arten von Terminen mit zwei unterschiedlichen Abläufen.</p>
+        <p class="note"><b>Kleingruppe</b> (feste Zeiten, begrenzte Plätze):</p>
+        <ul class="flow"><li>Zeit wählen</li><li class="arrow">→</li><li>Einmal oder jede Woche</li><li class="arrow">→</li><li class="hl">Platz frei? Gebucht</li><li class="arrow">→</li><li>Voll? Warteliste</li><li class="arrow">→</li><li>Jemand sagt ab: rückt automatisch nach + Nachricht</li></ul>
+        <p class="note"><b>Personal Training und Check-up</b> (Termin nach Absprache):</p>
+        <ul class="flow"><li>Kunde schlägt Uhrzeit vor</li><li class="arrow">→</li><li>Trainer bestätigt oder schlägt andere Zeit vor</li><li class="arrow">→</li><li class="hl">Kunde bestätigt, Termin steht</li></ul>
+        <p class="note">Absagen geht bis kurz vor dem Termin. Manche Kurse können auf bestimmte Mitglieder beschränkt sein. Später: Buchung für mehrere Personen.</p>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Bis wie viele Stunden vorher darf man kostenlos absagen?</li>
+        <li>Wenn man von der Warteliste nachrückt: automatisch gebucht oder muss man erst bestätigen? Wie lange hat man Zeit?</li>
+        <li>Was passiert, wenn jemand nicht erscheint, ohne abzusagen?</li>
+        <li>Wer darf welche Kurse buchen: nach Tarif, nach Gruppe oder einzeln pro Person?</li>
+        <li>Wie weit im Voraus darf man buchen, und wie viele offene Buchungen auf einmal?</li>
+        <li>Mehrere Personen buchen: müssen die anderen auch Mitglied sein?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">3</span>Fortschritt sehen (Statistik)</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Der Kunde sieht seine Werte als Verlauf. Eintragen macht vorerst nur der Trainer.</p>
+        <ul class="flow"><li>Körperwerte: Gewicht, Muskelmasse, Körperfett, Hautfalten</li><li>Übungen: Wiederholungen, Gewicht, Zeit, Strecke, Kalorien</li><li>Score-Verlauf</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Sollen Kunden später selbst Trainings eintragen können, oder bleibt das beim Trainer?</li>
+        <li>Nur eigene Werte, oder auch ein Vergleich/Ranking mit anderen?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">4</span>Wochen-Check-in und MPT Score</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Einmal pro Woche ein kurzer Fragebogen. Daraus entsteht der MPT Performance Score.</p>
+        <ul class="flow"><li>Erinnerung kommt</li><li class="arrow">→</li><li>Schlaf: 3 Ja/Nein-Fragen + Skala</li><li class="arrow">→</li><li>Energie 1–10</li><li class="arrow">→</li><li>Essen 1–10</li><li class="arrow">→</li><li>Wie war das Training?</li><li class="arrow">→</li><li>Notiz</li><li class="arrow">→</li><li class="hl">Score der Woche</li></ul>
+        <p class="note">Bei den Skalen gibt es keine 7, damit man sich entscheiden muss.</p>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Zählen alle Bereiche gleich viel für den Score, oder das Training mehr?</li>
+        <li>An welchem Tag öffnet der Check-in, und bis wann kann man ihn ausfüllen?</li>
+        <li>Was passiert mit dem Score, wenn jemand eine Woche nicht ausfüllt?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">5</span>Nachrichten und Erinnerungen</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Die Glocke sammelt Studio-News und persönliche Nachrichten. Wichtiges kommt zusätzlich als Push aufs Handy.</p>
+        <ul class="flow"><li>Messung steht an</li><li>Trainingserinnerung</li><li>Von Warteliste nachgerückt</li><li>Terminvorschlag beantwortet</li><li>Studio-News</li><li>Supplement bald leer</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Wie viele Tage vor der fälligen Messung soll die Erinnerung kommen?</li>
+        <li>Wie oft Trainingserinnerungen, ohne zu nerven?</li>
+        <li>Läuft der WhatsApp-Kanal weiter? Dann lieber verlinken statt News doppelt pflegen?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">6</span>Shop</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Produkte mit Preis, aber ohne Online-Bezahlung. Der Kunde fragt an, bezahlt und holt im Studio ab. Gäste auf der Website werden zum Login geschickt.</p>
+        <ul class="flow"><li>Produkt wählen</li><li class="arrow">→</li><li>Anfrage senden</li><li class="arrow">→</li><li>Studio bestätigt</li><li class="arrow">→</li><li class="hl">Abholbereit-Nachricht</li><li class="arrow">→</li><li>Abholen und zahlen</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Sollen Gäste die Produkte ohne Preis sehen oder gar nicht?</li>
+        <li>Online-Bezahlung später gewünscht?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">7</span>Meine Supplements</h3><span class="tag later">Später</span></div>
+        <p class="what">Der Kunde sieht, welche Supplements er bekommt, und wird erinnert, bevor die Packung leer ist.</p>
+        <ul class="flow"><li>Trainer gibt Packung aus</li><li class="arrow">→</li><li>App rechnet mit</li><li class="arrow">→</li><li class="hl">„Bald leer" an Kunde und Studio</li><li class="arrow">→</li><li>Direkt nachbestellen</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Wie viele Tage vorher soll „bald leer" kommen?</li>
+        <li>Soll es später eine Empfehlung nach dem Check-up geben (ohne Mengenangabe)?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">8</span>Punkte, Abzeichen, Challenges</h3><span class="tag later">Später</span></div>
+        <p class="what">Motivation durch Punkte für regelmäßiges Training (bis 3× pro Woche), Meilensteine wie die 50. Einheit, Abzeichen und Challenges mit Bestenliste.</p>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Darf die Bestenliste echte Namen zeigen, oder nur Vornamen/Spitznamen?</li>
+        <li>Gibt es für Punkte etwas, z. B. Rabatt im Shop?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">9</span>Umfragen</h3><span class="tag later">Später</span></div>
+        <p class="what">MPT fragt Mitglieder z. B. nach Wunsch-Trainingszeiten. Pflicht-Umfragen müssen ausgefüllt werden, danach sind sie abgeschlossen und nicht mehr änderbar.</p>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Was passiert, wenn jemand eine Pflicht-Umfrage nicht ausfüllt? Kann er dann z. B. nicht buchen?</li>
+      </ul></div>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ STUDIO-APP ============ -->
+<section style="display:flex;flex-direction:column;gap:22px">
+  <div class="section-head c">
+    <span class="who">App 2</span>
+    <h2>Studio-App</h2>
+    <p>Das Werkzeug für Trainer und Studio. Alles, was Kunden sehen, wird hier gepflegt.</p>
+  </div>
+
+  <div class="items c-items">
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">1</span>Kunden aufnehmen und betreuen</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Eine Karteikarte pro Kunde mit allem an einem Ort.</p>
+        <ul class="flow"><li>Kontaktdaten und Ziel</li><li>Tarif und Testphase</li><li>Einladung senden</li><li>Buchungen und Anwesenheit</li><li>Check-ins und Score</li><li>Interne Notizen (nur Team)</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Welche Tarife und Gruppen gibt es genau?</li>
+        <li>Sehen alle Trainer alle Kunden, oder nur ihre eigenen?</li>
+        <li>Welche Angaben darf der Kunde selbst ändern (Telefon, Foto …)?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">2</span>Kalender und Buchungen</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Der Trainer legt die festen Kurszeiten an und behält die Auslastung im Blick.</p>
+        <ul class="flow"><li>Kurszeiten + Plätze festlegen</li><li class="arrow">→</li><li>Terminanfragen bestätigen oder verschieben</li><li class="arrow">→</li><li>Plätze freigeben: Warteliste rückt nach</li><li class="arrow">→</li><li class="hl">Anwesenheit abhaken</li></ul>
+        <p class="note">Der Trainer kann für Kunden buchen und absagen, auch nach der Frist. Schließtage sagen Termine automatisch ab.</p>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Wer hakt die Anwesenheit ab, und wann (direkt im Training oder abends)?</li>
+        <li>Haben Personal Training und Check-up feste Zeitfenster pro Trainer?</li>
+        <li>Wie lang sind PT und Check-up, und braucht es Pausen dazwischen?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">3</span>Trainingspläne und Ergebnisse</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Heute trainieren die Kunden mit Papierplänen. Der Trainer überträgt die Ergebnisse in die App.</p>
+        <ul class="flow"><li>Plan anlegen</li><li class="arrow">→</li><li>Kunde trainiert mit Papierplan</li><li class="arrow">→</li><li>Planende</li><li class="arrow">→</li><li class="hl">Werte eintragen</li><li class="arrow">→</li><li>Kunde sieht Verlauf</li></ul>
+        <p class="note"><span class="tag later">Später</span> Foto vom Papierplan machen, die App liest die Werte aus, der Trainer prüft und bestätigt.</p>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Wie viel Zeit kostet das Abtippen heute? Lohnt sich der Foto-Scan früh?</li>
+        <li>Bleibt der Papierplan, oder soll der Plan langfristig nur noch in der App sein?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">4</span>Check-up im Termin</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Ein festes Formular, das der Trainer im Check-up-Termin auf dem Tablet ausfüllt.</p>
+        <ul class="flow"><li>Messung</li><li class="arrow">→</li><li>Plan-Rückblick</li><li class="arrow">→</li><li>Überkopf-Kniebeuge: Fuß 3, Hüfte 3, Schulter 3, Symmetrie 1 · je auffällig/unauffällig + Notiz</li><li class="arrow">→</li><li>Schlaf-Antworten der letzten Wochen</li><li class="arrow">→</li><li class="hl">Notizen (nur Team)</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Wie oft ist ein Check-up fällig (alle 3 Monate, alle 6 Wochen …)?</li>
+        <li>Sieht der Kunde das Ergebnis des Beweglichkeits-Tests, oder nur das Team?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">5</span>News und Nachrichten senden</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Eine News schreiben, wählen, wer sie bekommt, und ob sie zusätzlich als Push aufs Handy geht.</p>
+        <ul class="flow"><li>Text + Bild</li><li class="arrow">→</li><li>An alle, eine Gruppe oder einzelne Kunden</li><li class="arrow">→</li><li>Sofort oder geplant</li><li class="arrow">→</li><li class="hl">In der Glocke + optional Push</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Wer im Team darf News an alle senden?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">6</span>Shop-Anfragen bearbeiten</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Produkte mit Preis und Bild pflegen. Eingehende Anfragen durchlaufen einfache Stationen.</p>
+        <ul class="flow"><li>Neu</li><li class="arrow">→</li><li>Bestätigt</li><li class="arrow">→</li><li>Abholbereit</li><li class="arrow">→</li><li class="hl">Abgeholt</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Wer im Team bekommt die Anfragen per Mail?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">7</span>Website-Inhalte pflegen</h3><span class="tag now">Zum Start</span></div>
+        <p class="what">Texte, Bilder, Preise, Team, Öffnungszeiten und Blog-Beiträge ändern, ohne Programmierer. Das Seitenlayout bleibt fest.</p>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Sollen die Golf-Simulator-Preise (45 €, 5er- und 10er-Karte) weiter sichtbar sein?</li>
+        <li>Wer schreibt die Ernährungs-Beiträge im Blog?</li>
+      </ul></div>
+    </article>
+
+    <article class="item">
+      <div class="item-body">
+        <div class="item-top"><h3><span class="num">8</span>Auswertungen</h3><span class="tag later">Später</span></div>
+        <p class="what">Übersicht für die Studioleitung: wann es voll ist (Wochentag × Uhrzeit), wer lange nicht da war, wie viele Testphasen bald enden, durchschnittlicher Score.</p>
+        <ul class="flow"><li>Kunde X Tage nicht da</li><li class="arrow">→</li><li>Erscheint in der Liste</li><li class="arrow">→</li><li class="hl">Erinnerung mit einem Klick</li></ul>
+      </div>
+      <div class="questions"><h4>? Offene Fragen</h4><ul>
+        <li>Ab wie vielen Tagen ohne Training gilt jemand als „inaktiv"?</li>
+        <li>Welche Zahl schaut sich MPT jede Woche an? Die kommt nach oben.</li>
+      </ul></div>
+    </article>
+
+  </div>
+</section>
+
+<section class="box">
+  <h3>Datenschutz in einfachen Worten</h3>
+  <ul>
+    <li>Körperwerte, Beweglichkeits-Test, Schlaf und Supplements sind Gesundheitsdaten und besonders geschützt.</li>
+    <li>Sehen dürfen sie nur das MPT-Team und der Kunde selbst.</li>
+    <li>Alle Daten liegen auf Servern in Deutschland.</li>
+    <li>Kunden müssen zustimmen und können ihre Daten jederzeit abrufen oder löschen lassen.</li>
+  </ul>
+  <div class="questions" style="border-radius:10px;border:1px solid var(--q-line)">
+    <h4>? Offene Frage</h4>
+    <ul><li>Wer bei MPT ist Ansprechpartner für Datenschutz und Rechtstexte (Impressum, Datenschutz, AGB)?</li></ul>
+  </div>
+</section>
+
+<footer>Später geplant, noch nicht beschrieben: Video-Bibliothek mit kurzen Übungserklärungen (unter 1 Minute).</footer>
+
+</div>

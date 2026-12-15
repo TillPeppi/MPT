@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MPT App Klickdemo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============ Seite um das Phone ============ */
+:root{--pg-bg:#0d0d0e;--pg-card:#161618;--pg-ink:#f1f1f1;--pg-muted:#9a9aa0;--pg-line:#2a2a2e;--orange:#f2611d}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--pg-bg:#efede9;--pg-card:#fff;--pg-ink:#141414;--pg-muted:#6b6862;--pg-line:#e2dfd9}}
+:root[data-theme=light]{--pg-bg:#efede9;--pg-card:#fff;--pg-ink:#141414;--pg-muted:#6b6862;--pg-line:#e2dfd9}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--pg-bg);color:var(--pg-ink);font:400 15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+input,textarea{font:inherit;color:inherit}
+.stage{min-height:100%;display:flex;justify-content:center;align-items:flex-start;gap:48px;padding:28px 24px}
+.guide{width:300px;flex:0 0 auto;position:sticky;top:28px;max-height:calc(100vh - 56px);overflow:auto;scrollbar-width:thin}
+.guide h1{font:400 34px/1 Anton,sans-serif;text-transform:uppercase}
+.guide h1 span{color:var(--orange)}
+.guide p{color:var(--pg-muted);font-size:13px;margin-top:8px}
+.guide h2{font:700 11px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--pg-muted);margin:22px 0 8px}
+.user-card{margin-top:16px;background:var(--pg-card);border:1px solid var(--pg-line);border-radius:14px;padding:12px 14px;font-size:13px}
+.user-card b{display:block;font-size:14px}
+.jl{display:flex;flex-wrap:wrap;gap:6px}
+.jl button{border:1px solid var(--pg-line);background:var(--pg-card);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:500}
+.jl button:hover{border-color:var(--orange);color:var(--orange)}
+.jl button.sim{border-style:dashed}
+.note{font-size:12px;color:var(--pg-muted);border-left:2px solid var(--orange);padding-left:10px;margin-top:20px}
+.device{flex:0 0 auto}
+.phone{width:390px;height:844px;border-radius:56px;padding:12px;background:#000;box-shadow:0 0 0 1.5px #3a3a3e,0 40px 80px -30px rgba(0,0,0,.55);position:relative}
+.screen{position:relative;width:100%;height:100%;border-radius:45px;overflow:hidden}
+@media (max-width:820px){.guide{display:none}.stage{padding:0}.phone{width:100vw;height:100dvh;border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}.island{display:none}}
+
+/* ============ App-Tokens: Dark (Entwurf 1) + Light ============ */
+.screen{--bg:#0a0a0b;--card:#141416;--card2:#1c1c1f;--line:#26262a;--text:#f4f4f5;--muted:#8f8f98;--acc:#f2611d;--on:#0a0a0b;--soft:rgba(242,97,29,.14);--tab:rgba(10,10,11,.94);--ok:#22c55e;--warn:#f2611d}
+.screen[data-theme=light]{--bg:#f5f3ef;--card:#ffffff;--card2:#efece6;--line:#e6e2db;--text:#141414;--muted:#77736c;--acc:#ea5a14;--on:#fff;--soft:#fdeee5;--tab:rgba(255,255,255,.95);--ok:#16a34a}
+.app{position:absolute;inset:0;background:var(--bg);color:var(--text);display:flex;flex-direction:column;font-family:Inter,sans-serif}
+.screen[data-theme=light] .card{border-color:transparent;box-shadow:0 1px 2px rgba(20,20,20,.04),0 8px 22px -14px rgba(20,20,20,.18)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000;z-index:60;pointer-events:none}
+.status{position:absolute;top:0;left:0;right:0;z-index:31;height:54px;display:flex;justify-content:space-between;align-items:center;padding:10px 34px 0;font:600 15px Inter}
+.status .bat{width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative;opacity:.9}
+.status .bat::after{content:"";position:absolute;inset:1.5px 5px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.ico.s{width:16px;height:16px}.ico.l{width:24px;height:24px}
+.disp{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.01em;line-height:1.02}
+
+/* Navigationsleiste (transluzent, Titel erscheint beim Scrollen) + Large Title im Inhalt */
+.nav{position:absolute;top:0;left:0;right:0;height:108px;padding:56px 16px 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:25;pointer-events:none}
+.nav>*{pointer-events:auto;position:relative}
+.nav .bg{position:absolute;inset:0;background:var(--tab);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid var(--line);opacity:0;transition:opacity .2s;pointer-events:none}
+.nav .ct{font:700 16px Inter;letter-spacing:-.01em;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.app.scrolled .nav .bg,.app.scrolled .nav .ct{opacity:1;transform:none}
+.nav .l{justify-self:start}
+.act{display:flex;gap:8px;align-items:center;justify-self:end}
+.lt{padding:0 0 6px}
+.lt small{display:block;font:600 15px Inter;color:var(--muted);margin-bottom:6px;letter-spacing:-.005em}
+.lt h1{font-size:40px;line-height:.95}
+.rbtn{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line)}
+.rbtn.dot::after{content:"";position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--card)}
+.rbtn .cnt{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:var(--on);font:800 10px/18px Inter;text-align:center;padding:0 4px}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#f2611d,#ffb27d);color:#111;font:800 13px Inter;display:grid;place-items:center;flex:0 0 auto}
+.av.xl{width:76px;height:76px;font-size:24px}
+
+/* Scroll-Bereich */
+.vbody{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:108px 20px 124px;display:flex;flex-direction:column;gap:14px;scrollbar-width:none}
+.vbody::-webkit-scrollbar{display:none}
+.vbody>*,#sheet .panel>*{flex-shrink:0}
+.sec-t{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}
+.sec-t h3{font:400 18px Anton,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.sec-t button{font:600 12px Inter;color:var(--acc)}
+
+/* Tabbar */
+.tabs{position:absolute;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);padding:9px 10px 28px;background:var(--tab);border-top:1px solid var(--line);backdrop-filter:blur(14px)}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10.5px Inter;color:var(--muted);text-align:center}
+.tabs button.on{color:var(--acc)}
+.tabs .ico{width:24px;height:24px}
+
+/* Bausteine */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+button.card{width:100%}
+button.card:not(.row):not(.tile):not(.slot){display:block}
+.lbl{font:700 10.5px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}.acc{color:var(--acc)}.ok{color:var(--ok)}
+.small{font-size:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font:700 11px Inter;background:var(--soft);color:var(--acc);white-space:nowrap}
+.pill.grey{background:var(--card2);color:var(--muted)}
+.pill.ok{background:rgba(34,197,94,.14);color:var(--ok)}
+.pill.solid{background:var(--acc);color:var(--on)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:14px 18px;font:700 14px Inter;background:var(--acc);color:var(--on);width:100%;text-align:center;transition:.15s}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.dark{background:var(--text);color:var(--bg)}
+.btn.sm{padding:9px 14px;font-size:12.5px;width:auto}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.btn.danger{background:transparent;color:#ef4444;border:1px solid rgba(239,68,68,.35)}
+.bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:600 12px Inter;color:var(--muted);background:transparent}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip[disabled]{opacity:.35;text-decoration:line-through;pointer-events:none}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;flex:0 0 auto}
+.seg button{border-radius:10px;padding:8px 4px;font:700 12px Inter;color:var(--muted);text-align:center}
+.seg button.on{background:var(--acc);color:var(--on)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+.ib{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--acc);flex:0 0 auto}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font:600 14px Inter;width:100%}
+.li:last-child{border-bottom:0}
+.li small{display:block;font:500 12px Inter;color:var(--muted);margin-top:1px}
+.li .r{margin-left:auto;color:var(--muted);font:500 12px Inter;display:flex;gap:6px;align-items:center;text-align:right;flex:0 0 auto}
+.kpi .v{font:400 26px Anton,sans-serif;margin-top:4px;letter-spacing:.01em}
+.kpi .v small{font:600 12px Inter;color:var(--muted)}
+.kpi .d{font:700 11px Inter;margin-top:2px}
+button.kpi.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.big{font:400 58px/0.95 Anton,sans-serif}
+.tile{display:flex;flex-direction:column;gap:8px;min-height:104px;text-align:left}
+.tile b{font-size:14px}
+.tile small{font-size:11.5px;color:var(--muted);margin-top:-6px}
+.tile .badge{position:absolute;top:12px;right:12px}
+.tile{position:relative}
+.days{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto;margin:0 -20px;padding:2px 20px;scroll-padding:0 20px}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 50px;border-radius:18px;padding:9px 0 17px;text-align:center;font:600 11px Inter;color:var(--muted);background:var(--card);border:1px solid var(--line);position:relative}
+.day b{display:block;font-size:18px;color:var(--text);margin-top:3px}
+.day.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.day.on b{color:var(--on)}
+.day.mine::after{content:"";position:absolute;bottom:7px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.day.on.mine::after{background:var(--on)}
+.day.closed{opacity:.4}
+.slot{display:grid;grid-template-columns:54px 1fr 34px;gap:12px;align-items:center;padding:13px 14px;width:100%}
+.slot .tm{font:800 16px Inter}
+.slot .tm small{display:block;font:500 11px Inter;color:var(--muted)}
+.slot .nm{font:700 14px Inter}
+.slot .meta{font:500 11.5px Inter;color:var(--muted);margin:2px 0 7px}
+.slot.mine{border-color:var(--acc)}
+.slot.lock{opacity:.6}
+.sa{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on)}
+.sa.wl{background:transparent;border:1.5px dashed var(--muted);color:var(--muted)}
+.sa.ok{background:var(--soft);color:var(--acc)}
+.sa.lk{background:var(--card2);color:var(--muted)}
+.scale{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:10px}
+.scale button{border:1px solid var(--line);border-radius:10px;padding:9px 0;text-align:center;font:800 13px Inter;background:var(--card2)}
+.scale button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.scale-l{display:flex;justify-content:space-between;font:500 10.5px Inter;color:var(--muted);margin-top:6px}
+.yn{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 13px Inter;padding:10px 0;border-bottom:1px solid var(--line)}
+.yn:last-child{border-bottom:0}
+.yn .t{display:flex;gap:5px;flex:0 0 auto}
+.yn .t button{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font:700 12px Inter}
+.yn .t button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:0 0 auto;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw.on{background:var(--acc)}
+.sw.on::after{left:21px}
+.field{display:block;width:100%;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;outline:none;resize:none}
+.field:focus{border-color:var(--acc)}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.stepper b{font:800 18px Inter;min-width:18px;text-align:center}
+.hero{position:relative;border-radius:22px;overflow:hidden;min-height:190px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;background:#111 center/cover;color:#fff;text-align:left;width:100%}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,11,.05),rgba(10,10,11,.92))}
+.hero>*{position:relative}
+.hero .disp{font-size:32px;margin-top:8px}
+.hero .meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12.5px;color:#e4e4e7}
+.stripe{background:var(--acc);color:#0a0a0b;border:0}
+.stripe .lbl{color:rgba(10,10,11,.6)}
+.dots{display:flex;gap:5px;margin-top:7px}
+.dots i{width:28px;height:6px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--acc)}
+.chart{width:100%;display:block}
+.chart .ax{font:600 9.5px Inter;fill:var(--muted)}
+.ringv{fill:var(--text);font-family:Anton,sans-serif}
+.ringl{fill:var(--muted);font:600 8px Inter;letter-spacing:.1em}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;font:600 10px Inter;color:var(--muted)}
+.bars i{width:100%;border-radius:8px;background:var(--card2);display:block}
+.bars div.cur i{background:var(--acc)}
+.bars div b{font:800 11px Inter;color:var(--text)}
+.subsc{display:flex;flex-direction:column;gap:9px}
+.subsc div{display:grid;grid-template-columns:72px 1fr 22px;gap:8px;align-items:center;font:600 11.5px Inter;color:var(--muted)}
+.subsc b{color:var(--text);text-align:right;font:800 12px Inter}
+.chk{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:0 0 auto;background:var(--soft);color:var(--acc)}
+.chk.ok{background:rgba(34,197,94,.15);color:var(--ok)}
+.bdg{display:flex;flex-direction:column;align-items:center;gap:6px;font:600 10.5px Inter;color:var(--muted);text-align:center;line-height:1.2}
+.bdg .hx{width:58px;height:58px;display:grid;place-items:center;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:var(--card2);color:var(--muted)}
+.bdg.got .hx{background:linear-gradient(135deg,#f2611d,#ffa36b);color:#0a0a0b}
+.bdg.got{color:var(--text)}
+.rank{display:grid;grid-template-columns:26px 34px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font:600 13.5px Inter}
+.rank:last-child{border-bottom:0}
+.rank .n{font:400 18px Anton,sans-serif;color:var(--muted);text-align:center}
+.rank.me{background:var(--soft);margin:0 -14px;padding:10px 14px;border-radius:12px;border-bottom:0}
+.rank.me .n{color:var(--acc)}
+.rank .a{width:34px;height:34px;border-radius:50%;background:var(--card2);display:grid;place-items:center;font:800 11px Inter}
+.empty{border:1px dashed var(--line);border-radius:18px;padding:22px;text-align:center;color:var(--muted);font-size:13px}
+.prose p{font-size:14px;line-height:1.6;margin-top:10px;color:var(--text)}
+.prose h4{font-size:15px;margin-top:16px}
+.prod{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}
+.pimg{width:64px;height:64px;border-radius:14px;background:var(--card2);display:grid;place-items:center;color:var(--acc)}
+.price{font:800 15px Inter}
+.login{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px 40px;position:relative;background:#0a0a0b url(../assets/img/studio-gym.jpg) center/cover;color:#fff}
+.login::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,11,.35),rgba(10,10,11,.97) 62%)}
+.login>*{position:relative}
+.login .logo{font:400 64px/0.9 Anton,sans-serif;text-transform:uppercase}
+.login .logo span{color:#f2611d}
+.login .field{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.15);color:#fff}
+.login label{font:600 12px Inter;color:#a1a1aa;display:block;margin:14px 0 6px}
+
+/* Sheet, Toast, Push */
+#sheet{position:absolute;inset:0;z-index:40;pointer-events:none}
+#sheet.open{pointer-events:auto}
+#sheet .scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fade .2s}
+#sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:86%;overflow-y:auto;background:var(--bg);color:var(--text);border-radius:28px 28px 0 0;padding:10px 20px 34px;animation:up .28s cubic-bezier(.2,.8,.2,1);scrollbar-width:none;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 4px;flex:0 0 auto}
+#sheet h2{font:400 26px/1.05 Anton,sans-serif;text-transform:uppercase}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+#toast{position:absolute;left:18px;right:18px;bottom:104px;z-index:50;display:flex;justify-content:center;pointer-events:none}
+#toast div{background:#f4f4f5;color:#0a0a0b;border-radius:14px;padding:11px 16px;font:600 13px Inter;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:up2 .25s;display:flex;gap:8px;align-items:center}
+@keyframes up2{from{transform:translateY(20px);opacity:0}}
+#push{position:absolute;top:10px;left:10px;right:10px;z-index:70;pointer-events:none}
+#push .pn{pointer-events:auto;background:rgba(40,40,44,.86);backdrop-filter:blur(20px);color:#fff;border-radius:22px;padding:12px 14px;display:flex;gap:11px;align-items:flex-start;box-shadow:0 12px 30px rgba(0,0,0,.35);animation:drop .35s cubic-bezier(.2,.8,.2,1);width:100%;text-align:left}
+#push .pn .lg{width:38px;height:38px;border-radius:10px;background:#0a0a0b;display:flex;align-items:center;justify-content:center;font:400 13px Anton,sans-serif;color:#fff;flex:0 0 auto}
+#push .pn .lg span{color:#f2611d}
+#push .pn b{font-size:13.5px;display:block}
+#push .pn p{font-size:13px;color:#e4e4e7;line-height:1.35}
+#push .pn small{font-size:11px;color:#a1a1aa;margin-left:auto;flex:0 0 auto}
+@keyframes drop{from{transform:translateY(-130%)}}
+.fadein{animation:fade .2s}
+
+/* ---- Mehr-Hero ---- */
+.mcard{position:relative;overflow:hidden;border-radius:24px;padding:18px;background:#1b1b1e;color:#fff;border:1px solid var(--line);text-align:left;width:100%;display:flex;flex-direction:column;min-height:196px}
+.screen[data-theme=light] .mcard{background:#141414;border-color:#141414}
+.mcard::after{content:"";position:absolute;right:-60px;top:-70px;width:180px;height:180px;border-radius:50%;background:var(--acc)}
+.mcard>*{position:relative;z-index:1}
+.mlogo{font:400 22px Anton,sans-serif;letter-spacing:.02em}
+.mlogo span{color:var(--acc)}
+.mname{font:800 24px/1.1 Inter;letter-spacing:-.03em;margin-top:auto;padding-top:22px}
+.msub{font-size:12.5px;color:#c9c6c0;margin-top:3px}
+.mfoot{margin-top:16px;gap:14px;align-items:flex-end}
+.mfoot .lbl{display:block;color:#8f8f98;font-size:9.5px}
+.mfoot b{font:700 12px Inter;white-space:nowrap}
+.mqr{width:42px;height:42px;border-radius:12px;background:#fff;color:#0a0a0b;display:grid;place-items:center}
+.lvh{text-align:left}
+.lvn{font:400 34px/1 Anton,sans-serif;text-transform:uppercase}
+.coachh .hr{height:1px;background:var(--line);margin:12px 0 14px}
+.cimg{width:64px;height:64px;border-radius:18px;background:#333 center/cover;flex:0 0 auto}
+/* ---- Home 4 · Studio ---- */
+.poster.ph{min-height:420px}
+.ssh{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 4px 14px}
+.ssh>button{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:0 6px}
+.ssh>button+button{border-left:1px solid var(--line)}
+.ssh b{display:flex;align-items:center;gap:3px;font:800 15px Inter;letter-spacing:-.01em;margin-top:6px}
+.ptr{position:relative;width:58px;height:58px;display:grid;place-items:center;color:var(--acc)}
+.ptr>svg:first-child{position:absolute;inset:0}
+
+.hh{padding:0 0 4px}
+.hh small{display:block;font:600 15px Inter;color:var(--muted)}
+.hh h1{font:800 36px/1.05 Inter;letter-spacing:-.03em;margin-top:2px}
+.nexthero{position:relative;overflow:hidden;border-radius:24px;padding:16px 18px;background:#1b1b1e;color:#fff;display:flex;flex-direction:column;border:1px solid var(--line)}
+.screen[data-theme=light] .nexthero{background:#141414;border-color:#141414}
+.nexthero::after{content:"";position:absolute;right:-48px;top:-58px;width:150px;height:150px;border-radius:50%;background:var(--acc);opacity:.95}
+.nexthero>*{position:relative;z-index:1}
+.nexthero .lbl{color:#bdbab4}
+.nexthero h4{font:800 23px/1.1 Inter;letter-spacing:-.03em;margin-top:6px}
+.nexthero .sub{font-size:13px;color:#c9c6c0;margin-top:3px}
+.btn.dk{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.22)}
+.ssc{padding:6px 16px}
+.ssc>button{width:100%;gap:14px;padding:12px 0;text-align:left}
+.ssc b{display:block;font:800 15px Inter;letter-spacing:-.01em;margin-top:2px}
+.ssc small{display:block;font:500 12px Inter;color:var(--muted);margin-top:1px}
+.ssc .hr{height:1px;background:var(--line)}
+.ptc{width:62px;height:62px;border-radius:50%;background:var(--soft);color:var(--acc);display:grid;place-items:center;flex:0 0 auto}
+.chal{background:var(--acc);color:#0a0a0b;border-radius:22px;padding:18px;text-align:left;width:100%}
+.chal .lbl{color:rgba(10,10,11,.62)}
+.chal-t{font:800 22px/1.15 Inter;letter-spacing:-.02em}
+.chal-ic{width:46px;height:46px;border-radius:50%;background:rgba(10,10,11,.12);display:grid;place-items:center;flex:0 0 auto}
+.chal .bar{margin-top:14px;background:rgba(10,10,11,.18)}
+.chal .bar i{background:#0a0a0b}
+.sdot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+.sdot.low{background:var(--acc)}
+.hsec{font:800 18px Inter;letter-spacing:-.02em;margin:10px 2px -2px}
+.otile{display:flex!important;flex-direction:column;gap:4px;text-align:left;min-height:150px}
+.otile .on{margin-left:auto;font:800 30px/1 Inter;letter-spacing:-.03em}
+.otile b{font:800 15px Inter;margin-top:8px}
+.otile small{font:500 12px Inter;color:var(--muted);margin-bottom:10px}
+
+/* ---- Home 1 · Ring ---- */
+.ringcard{display:flex!important;flex-direction:column;align-items:center;padding:22px 16px 18px}
+.nextstep .ns-t{font:800 17px Inter;letter-spacing:-.01em;margin-top:4px}
+.agt{width:58px;flex:0 0 auto;display:flex;flex-direction:column}
+.agt b{font:800 15px Inter}
+.agt small{font:600 11px Inter;color:var(--muted)}
+/* ---- Home 2 · Poster ---- */
+.poster{margin:-108px -20px 0;min-height:430px;padding:120px 20px 26px;background:#111 center/cover;position:relative;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.poster::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,11,.45),rgba(10,10,11,.35) 35%,rgba(10,10,11,.96))}
+.poster>*{position:relative}
+.strip3{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 0}
+.strip3 button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 12px;text-align:left}
+.strip3 button:first-child{padding-left:0}
+.strip3 button+button{border-left:1px solid var(--line)}
+.strip3 b{font:400 36px/1 Anton,sans-serif}
+.strip3 small{font:700 11px Inter}
+.cbx{width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);flex:0 0 auto}
+/* ---- Home 3 · Coach ---- */
+.coach{display:flex;gap:10px;align-items:flex-start}
+.cav{width:42px;height:42px;border-radius:50%;background:#333 center/cover;flex:0 0 auto;border:2px solid var(--acc)}
+.cname{font:700 13px Inter;margin:2px 0 6px}
+.cname span{font-weight:500}
+.bubble{background:var(--card);border:1px solid var(--line);border-radius:6px 20px 20px 20px;padding:12px 14px;font-size:14px;line-height:1.5}
+.qr{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.qrb{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 13px;font:700 12.5px Inter}
+.qrb.pri{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.brief b{display:block;font-size:15px;margin-top:4px}
+.brief p{margin-top:4px}
+
+
+/* ---- Buchen: Auswahlkarten + Termin-Karussell ---- */
+.types{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;flex:0 0 auto}
+.type{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:12px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:1px;align-items:center;text-align:left}
+.type .ib{grid-row:span 2}
+.type b{font:800 14px Inter;letter-spacing:-.01em}
+.type small{font:500 11.5px Inter;color:var(--muted)}
+.type.on{border-color:var(--acc);background:var(--soft)}
+.type.on .ib{background:var(--acc);color:var(--on)}
+.hscroll{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:2px 20px;scrollbar-width:none;scroll-snap-type:x mandatory;scroll-padding:0 20px;flex:0 0 auto}
+.hscroll::-webkit-scrollbar{display:none}
+.hscroll>*{scroll-snap-align:start}
+.mini{flex:0 0 136px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:2px;text-align:left}
+.mini b{font:800 22px Inter;letter-spacing:-.02em;margin-top:2px}
+.mini .t{font:600 12px Inter;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .st{margin-top:10px;font:700 11px Inter;display:flex;align-items:center;gap:5px;color:var(--muted)}
+.mini .st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.mini .st.confirmed{color:var(--ok)}.mini .st.proposed{color:var(--acc)}
+.mini.hot{border-color:var(--acc)}
+.mini.more{flex-basis:90px;align-items:center;justify-content:center;color:var(--muted)}
+.qslot{flex:0 0 auto;min-width:112px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;text-align:left}
+.qslot b{font:800 17px Inter}
+.qslot span{font:600 12px Inter}
+.qslot small{font:500 11px Inter;color:var(--ok);margin-top:2px}
+.nextl{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font:600 12.5px Inter;color:var(--muted)}
+.ib.hot{background:var(--acc);color:var(--on)}
+
+/* ---- Home-Varianten ---- */
+.wk3{display:grid;grid-template-columns:repeat(3,1fr);padding:16px 6px}
+.wk3>button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;text-align:center;padding:0 6px}
+.wk3>button+button{border-left:1px solid var(--line)}
+.wk3 small{font:700 11px Inter}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bento .tall{grid-row:span 2;display:flex;flex-direction:column;gap:12px;align-items:flex-start;text-align:left}
+.bento .sm{text-align:left;display:flex;flex-direction:column;gap:4px}
+.fcard{flex:0 0 150px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;min-height:128px}
+.fcard b{font:700 13.5px Inter;line-height:1.25}
+.fcard small{font:500 11.5px Inter;color:var(--muted);margin-top:auto}
+.fcard.hot{background:var(--acc);border-color:var(--acc);color:#0a0a0b}
+.fcard.hot small{color:rgba(10,10,11,.65)}
+.fcard.hot .ib{background:rgba(10,10,11,.12);color:#0a0a0b}
+.ncard{flex:0 0 230px;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;text-align:left}
+.ncard .im{height:110px;background:var(--card2) center/cover}
+.ncard div.tx{padding:12px 14px}
+.ncard b{display:block;font:700 13.5px Inter;margin-top:3px;line-height:1.3}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:14px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:6px;font:600 11px Inter;color:var(--muted)}
+.week i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);font-style:normal}
+.week .done i{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.week .plan i{border-color:var(--acc);border-style:dashed;color:var(--acc)}
+.week .today{color:var(--text)}
+.week .today i{border:2px solid var(--text)}
+.tl{display:grid;grid-template-columns:52px 1fr;gap:0 12px}
+.tl .d{font:800 13px Inter;padding-top:16px;text-align:right}
+.tl .d small{display:block;font:600 11px Inter;color:var(--muted)}
+.tl .c{position:relative;padding:4px 0 4px 16px;border-left:2px solid var(--line)}
+.tl .c::before{content:"";position:absolute;left:-6px;top:22px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--acc)}
+.tl .c .card{padding:12px 14px}
+
+/* ---- Mehr-Varianten: gruppierte Listen ---- */
+.gl{font:700 11px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 4px -6px}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.screen[data-theme=light] .grp{border-color:transparent;box-shadow:0 1px 2px rgba(20,20,20,.04),0 8px 22px -14px rgba(20,20,20,.18)}
+.gr{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;font:600 14.5px Inter;position:relative;text-align:left}
+.gr+.gr::before{content:"";position:absolute;top:0;left:58px;right:0;height:1px;background:var(--line)}
+.gr .sq{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--card2);color:var(--text);flex:0 0 auto}
+.gr .sq.o{background:var(--acc);color:var(--on)}
+.gr .val{color:var(--muted);font:500 13px Inter;margin-left:auto;white-space:nowrap}
+.gr .val.acc{color:var(--acc);font-weight:700}
+.gr .ico.s.muted{margin-left:2px}
+.phero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:4px 0}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);width:100%;margin-top:10px}
+.stats3 div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.stats3 div+div{border-left:1px solid var(--line)}
+.stats3 b{font:400 24px Anton,sans-serif}
+.mag{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mag button{position:relative;border-radius:20px;overflow:hidden;min-height:150px;background:#111 center/cover;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;padding:14px;text-align:left}
+.mag button::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,11,0) 30%,rgba(10,10,11,.88))}
+.mag button>*{position:relative}
+.mag button.w{grid-column:span 2;min-height:170px}
+.mag b{font:400 24px Anton,sans-serif;text-transform:uppercase;letter-spacing:.01em}
+.mag small{font:500 12px Inter;color:#e4e4e7}
+
+/* ---- Bewegung: Feedback beim Drücken, ziehbares Sheet ---- */
+.app button,#sheet button{transition:transform .12s ease-out}
+.app button:active,#sheet button:active{transform:scale(.97)}
+.tabs button:active{transform:scale(.9)}
+.grabzone{margin:-10px -20px 0;padding:10px 0 8px;cursor:grab;touch-action:none;flex:0 0 auto}
+.grabzone:active{cursor:grabbing}
+.chart .vl{font:800 10px Inter;fill:var(--text)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}.app button:active,#sheet button:active{transform:none}}
+.guide .jl button.on{border-color:var(--orange);color:var(--orange);background:rgba(242,97,29,.1)}
+.vrow{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;margin-top:6px;font:600 12px Inter;color:var(--pg-muted)}
+.guide a{color:var(--orange);font-weight:600;font-size:13px;text-decoration:none}
+
+/* ============ Feature-Update 11/2026 ============ */
+/* Wochenübersicht Kurse */
+.wknav{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.wknav b{flex:1;text-align:center;font:800 14px Inter}
+.wknav .rbtn{width:34px;height:34px}
+.wkday{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.wkday>.lbl{display:flex;align-items:center;gap:8px}
+.wkday>.lbl .pill{padding:2px 8px;font-size:10px}
+.wkday.past{opacity:.45}
+.wkr{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;width:100%}
+.wkr .tm{font:800 14px Inter}.wkr .tm small{display:block;font:500 10.5px Inter;color:var(--muted)}
+.wkr .nm{font:700 13.5px Inter}.wkr .mt{font:500 11.5px Inter;color:var(--muted)}
+.wkr.mine{border-color:var(--acc);background:var(--soft)}
+.wkr.full .mt{color:var(--muted)}
+.wkr.lock{opacity:.55}
+.wkr .fr{font:800 12px Inter;color:var(--ok)}.wkr.full .fr{color:var(--muted)}.wkr.mine .fr{color:var(--acc)}
+/* Termine: Liste/Kalender */
+.sec-t .seg{padding:3px;border-radius:11px}.sec-t .seg button{padding:5px 10px;font-size:11px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px;flex:0 0 auto}
+.cal .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px}.cal .hd b{flex:1;text-align:center;font:800 14px Inter}
+.cal .hd .rbtn{width:32px;height:32px}
+.cal .gr7{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal .wd{font:700 10px Inter;color:var(--muted);padding:4px 0;text-transform:uppercase;letter-spacing:.06em}
+.cal .cd{aspect-ratio:1;border-radius:12px;font:600 13px Inter;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+.cal .cd.out{opacity:.25}
+.cal .cd.today{color:var(--acc);font-weight:800}
+.cal .cd.on{background:var(--acc);color:var(--on)}
+.cal .cd i{display:flex;gap:2px;height:5px}.cal .cd i span{width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.cal .cd i span.p{background:var(--muted)}
+.cal .cd.on i span{background:var(--on)}
+/* Gelenk-Screen als Akkordeon */
+.jt{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;width:100%;padding:13px 0;text-align:left;font:700 14px Inter}
+.jt+.jd{padding:0 0 12px}
+.jt .ico{transition:transform .2s}.jt.open .ico{transform:rotate(90deg)}
+.jdots{display:flex;gap:4px}.jdots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.jdots i.on{background:var(--ok)}
+.jd .li{font-weight:500;font-size:13px;padding:8px 0}
+.jd p{font-size:12.5px;color:var(--muted);margin-top:6px}
+.jd .why{font-size:12px;color:var(--muted);background:var(--card2);border-radius:10px;padding:8px 10px;margin-bottom:4px}
+/* MPT-Score aufgeschlüsselt */
+.trend{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:0 0 auto}
+.trend button{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.trend button.on{border-color:var(--acc);background:var(--soft)}
+.trend .v{font:800 22px Inter;display:flex;align-items:baseline;gap:6px}
+.trend .v small{font:800 11.5px Inter}
+.up{color:var(--ok)}.dn{color:#ef4444}.eq{color:var(--muted)}
+/* Graphen: mit dem Finger drüberfahren */
+.scrub{position:relative;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.scrub .tip{position:absolute;top:-6px;transform:translate(-50%,-100%);background:var(--text);color:var(--bg);border-radius:10px;padding:6px 9px;font:700 11.5px Inter;white-space:nowrap;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:2}
+.scrub .tip small{display:block;font:600 10.5px Inter;opacity:.7}
+.scrub .tip .d{font-size:10.5px;margin-top:1px}
+.chart .cur line{stroke:var(--muted);stroke-dasharray:3 3}
+.chart .cur circle{fill:var(--acc);stroke:var(--bg);stroke-width:2}
+.hint{display:flex;align-items:center;justify-content:center;gap:6px;font:600 11px Inter;color:var(--muted);margin-top:6px}
+/* Historie */
+.hcard{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;text-align:left}
+.hcard .dt{width:48px;height:52px;border-radius:14px;background:var(--card2);display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 16px Inter;line-height:1}
+.hcard .dt small{font:700 9.5px Inter;color:var(--muted);text-transform:uppercase;margin-top:3px}
+.mtab{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;font-size:13px;align-items:baseline}
+.mtab span:nth-child(3n+2){font-weight:800;text-align:right}
+.mtab span:nth-child(3n){font:700 11.5px Inter;text-align:right;min-width:56px}
+.pex{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pex:last-child{border:0}.pex small{grid-column:1;color:var(--muted);font-size:11.5px}.pex b{grid-row:span 2;align-self:center;font:800 13px Inter}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.8 4 6"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-poll" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8h6M7 12h10M7 16h4"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="m9 8.5 6 7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="M3 10v4h3l7 5V5L6 10zM17 8a5 5 0 0 1 0 8"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12L22 7H6.2"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20zM12 10v5M12 18v.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+</svg>
+
+<div class="stage">
+  <aside class="guide">
+    <h1>MPT App <span>Klickdemo</span></h1>
+    <p>Kunden-App zum Durchklicken. Alles ist Demo-Daten, gespeichert nur in diesem Browser. Demo-Datum: Mittwoch, 25.11.2026.</p>
+    <div class="user-card"><b>Demo-User: Lena Meyer</b>Semi-Personal · Coach Marc-Luca · seit März 2025<br><span style="color:var(--pg-muted)">Login: lena.meyer@demo.mpt · Passwort egal</span></div>
+
+    <h2>Layout-Varianten</h2>
+    <div class="vrow"><span>Home</span><div class="jl"><button data-a="layout" data-v="home|H">4 · Studio</button><button data-a="layout" data-v="home|E">1 · Ring</button><button data-a="layout" data-v="home|F">2 · Poster</button><button data-a="layout" data-v="home|G">3 · Coach</button></div></div>
+    <div class="vrow"><span>Hero</span><div class="jl"><button data-a="hhero" data-v="card">Home: Karte</button><button data-a="hhero" data-v="photo">Home: Foto oben</button></div></div>
+    <div class="vrow"><span>Mehr</span><div class="jl"><button data-a="layout" data-v="more|A">A · Liste</button><button data-a="layout" data-v="more|B">B · Für dich</button><button data-a="layout" data-v="more|C">C · Magazin</button><button data-a="layout" data-v="more|D">D · Für dich 2×2</button></div></div>
+    <div class="vrow"><span>Mehr-Hero</span><div class="jl"><button data-a="mhero" data-v="1">1 · Mitgliedskarte</button><button data-a="mhero" data-v="2">2 · Level</button><button data-a="mhero" data-v="3">3 · Coach</button></div></div>
+    <p style="margin-top:12px"><a href="app-review.html">Apple-Design-Review mit Vergleichen →</a></p>
+
+    <h2>Direkt springen</h2>
+    <div class="jl">
+      <button data-a="jump" data-v="login">Login</button>
+      <button data-a="jump" data-v="home">Home</button>
+      <button data-a="jump" data-v="book-group">Kleingruppe buchen</button>
+      <button data-a="jump" data-v="book-pt">Personal Training anfragen</button>
+      <button data-a="jump" data-v="book-checkup">Checkup anfragen</button>
+      <button data-a="jump" data-v="book-kurse">Kurse: Wochenübersicht</button>
+      <button data-a="jump" data-v="mybookings">Meine Termine &amp; letzte Trainings</button>
+      <button data-a="jump" data-v="proposal">Terminvorschlag beantworten</button>
+      <button data-a="jump" data-v="recap">Wochenrecap</button>
+      <button data-a="jump" data-v="stats-body">Statistik: Körper</button>
+      <button data-a="jump" data-v="stats-ex">Übungen</button>
+      <button data-a="jump" data-v="stats-checkup">Checkup</button>
+      <button data-a="jump" data-v="stats-score">MPT Score</button>
+      <button data-a="jump" data-v="stats-hist">Historie: Checkups &amp; Pläne</button>
+      <button data-a="jump" data-v="notifs">Glocke</button>
+      <button data-a="jump" data-v="profile">Profil</button>
+      <button data-a="jump" data-v="supps">Supplements</button>
+      <button data-a="jump" data-v="shop">Shop</button>
+      <button data-a="jump" data-v="rewards">Belohnungen</button>
+      <button data-a="jump" data-v="challenge">Bestenliste</button>
+      <button data-a="jump" data-v="nutrition">Ernährung</button>
+      <button data-a="jump" data-v="news">News</button>
+      <button data-a="jump" data-v="surveys">Umfrage</button>
+      <button data-a="jump" data-v="videos">Video-Bibliothek</button>
+      <button data-a="jump" data-v="foodlog">Ernährungstagebuch</button>
+    </div>
+
+    <h2>Simulieren</h2>
+    <div class="jl">
+      <button class="sim" data-a="sim" data-v="measure">Push: Messung steht an</button>
+      <button class="sim" data-a="sim" data-v="training">Push: Trainingserinnerung</button>
+      <button class="sim" data-a="sim" data-v="news">Push: Studio News</button>
+      <button class="sim" data-a="sim" data-v="wait">Absage → Warteliste rückt nach</button>
+      <button class="sim" data-a="sim" data-v="gate">Recap &amp; Umfrage wieder offen</button><button class="sim" data-a="sim" data-v="inactive">Inaktivität an/aus</button>
+      <button class="sim" data-a="sim" data-v="theme">Dark/Light</button>
+      <button class="sim" data-a="sim" data-v="reset">Demo zurücksetzen</button>
+    </div>
+    <p class="note">Nicht in dieser Kunden-Demo: Admin-Seite (Auslastungs-Analyse, Inaktivitäts-Übersicht, Übungen eintragen, AI-Plan-Scan, Supplement-Erinnerungen) und die Website-Preise (Testphase 125 €/Monat bzw. PT ab 240 €/Monat).</p>
+  </aside>
+
+  <div class="device"><div class="phone" id="phone">
+    <div class="screen">
+      <div class="island"></div>
+      <div id="app" class="app"></div>
+      <div id="sheet"></div>
+      <div id="toast"></div>
+      <div id="push"></div>
+    </div>
+  </div></div>
+</div>
+
+<script>
+/* =================== Hilfen =================== */
+const $=s=>document.querySelector(s);
+const ic=(n,c='')=>`<svg class="ico ${c}"><use href="#i-${n}"/></svg>`;
+const TODAY=new Date(2026,10,25);
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const WDL=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const p2=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const TISO=iso(TODAY);
+const dS=s=>{const d=parse(s);return `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`};
+const diffD=s=>Math.round((parse(s)-parse(TISO))/864e5);
+const rel=s=>{const k=diffD(s);return k===0?'Heute':k===1?'Morgen':k===-1?'Gestern':dS(s)};
+const num=(v,d=1)=>v.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:0});
+const eur=v=>v.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const mmss=s=>`${Math.floor(s/60)}:${p2(s%60)}`;
+const uid=()=>'x'+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SCALE=[1,2,3,4,5,6,8,9,10];
+const COACHES=['Marc-Luca','Lukas'];
+
+/* =================== Stammdaten (aus data/site.json) =================== */
+const COURSES=[
+ {id:'co1',day:1,start:'16:00',end:'17:00',title:'Semi-Personal',coach:'Marc-Luca',base:4},
+ {id:'co2',day:1,start:'17:00',end:'18:00',title:'Functional Athletik',coach:'Marc-Luca',base:6},
+ {id:'co3',day:1,start:'18:00',end:'19:00',title:'Semi-Personal',coach:'Lukas',base:3},
+ {id:'co4',day:1,start:'19:00',end:'20:00',title:'Mobility & Reha',coach:'Lukas',base:2},
+ {id:'co5',day:2,start:'16:00',end:'17:00',title:'Semi-Personal',coach:'Marc-Luca',base:4},
+ {id:'co6',day:2,start:'17:30',end:'18:30',title:'Golf-Athletik',coach:'Marc-Luca',base:3,restricted:'Nur für Teilnehmer:innen der Golf-Gruppe'},
+ {id:'co7',day:2,start:'19:00',end:'20:00',title:'Kraft & Kondition',coach:'Lukas',base:4},
+ {id:'co8',day:3,start:'16:00',end:'17:00',title:'Semi-Personal',coach:'Lukas',base:2},
+ {id:'co9',day:3,start:'18:00',end:'19:00',title:'Functional Athletik',coach:'Marc-Luca',base:5},
+ {id:'co10',day:3,start:'19:30',end:'20:30',title:'Semi-Personal',coach:'Marc-Luca',base:6},
+ {id:'co11',day:4,start:'16:00',end:'17:00',title:'Mobility & Reha',coach:'Lukas',base:1},
+ {id:'co12',day:4,start:'17:00',end:'18:00',title:'Semi-Personal',coach:'Marc-Luca',base:3},
+ {id:'co13',day:4,start:'18:30',end:'19:30',title:'Golf-Athletik',coach:'Marc-Luca',base:2,restricted:'Nur für Teilnehmer:innen der Golf-Gruppe'},
+ {id:'co14',day:5,start:'16:00',end:'17:00',title:'Semi-Personal',coach:'Lukas',base:3},
+ {id:'co15',day:5,start:'17:00',end:'18:00',title:'Kraft & Kondition',coach:'Marc-Luca',base:5},
+ {id:'co16',day:0,start:'10:00',end:'11:00',title:'Semi-Personal',coach:'Marc-Luca',base:4},
+ {id:'co17',day:0,start:'11:30',end:'12:30',title:'Mobility & Reha',coach:'Lukas',base:2}
+];
+const PRODUCTS=[
+ {id:'p1',name:'MPT Whey Protein',cat:'Protein',price:34.9,unit:'1 kg',variants:['Schoko','Vanille','Erdbeere'],badge:'Bestseller'},
+ {id:'p2',name:'MPT Vegan Protein',cat:'Protein',price:36.9,unit:'1 kg',variants:['Schoko','Neutral'],badge:'Vegan'},
+ {id:'p3',name:'Magnesium Bisglycinat',cat:'Supplements',price:19.9,unit:'120 Kapseln'},
+ {id:'p4',name:'Kreatin Monohydrat',cat:'Supplements',price:24.9,unit:'500 g'},
+ {id:'p5',name:'Omega-3',cat:'Supplements',price:22.9,unit:'120 Kapseln'},
+ {id:'p6',name:'Blackroll Standard',cat:'Equipment',price:32.9,unit:'45 cm',variants:['Schwarz','Orange']},
+ {id:'p7',name:'Blackroll Duoball',cat:'Equipment',price:17.9,unit:'12 cm'},
+ {id:'p8',name:'MPT Shaker',cat:'Equipment',price:9.9,unit:'700 ml'}
+];
+const BODY={dates:['08.06.','06.07.','03.08.','31.08.','28.09.','26.10.'],
+ kfa:{l:'Körperfett',u:'%',v:[23.3,22.2,21.5,20.4,19.4,18.6],good:-1},
+ weight:{l:'Gewicht',u:'kg',v:[71.2,70.6,70.1,69.5,68.9,68.4],good:-1},
+ lean:{l:'Lean Mass',u:'kg',v:[54.6,54.9,55.0,55.3,55.5,55.7],good:1},
+ skin:{l:'Hautfalten Σ',u:'mm',v:[88,82,77,72,68,64],good:-1}};
+const EXERCISES=[
+ {id:'e1',n:'Kniebeuge',p:'Gewicht · 5 Wdh',u:'kg',v:[50,57.5,67.5,80]},
+ {id:'e2',n:'Rumänisches Kreuzheben',p:'Gewicht · 8 Wdh',u:'kg',v:[40,50,60,70]},
+ {id:'e3',n:'Bankdrücken',p:'Gewicht · 6 Wdh',u:'kg',v:[30,32.5,37.5,42.5]},
+ {id:'e4',n:'Klimmzug mit Band',p:'Wiederholungen',u:'Wdh',v:[2,3,5,8]},
+ {id:'e5',n:'Plank',p:'Zeit',u:'time',v:[50,70,85,105]},
+ {id:'e6',n:'Rudern 2.000 m',p:'Distanz · Zeit',u:'time',v:[548,525,506,492],lower:true},
+ {id:'e7',n:'Assault Bike',p:'Kalorien · 2 min',u:'kcal',v:[22,25,28,32]},
+ {id:'e8',n:"Farmer's Walk",p:'Distanz · 2×24 kg',u:'m',v:[20,30,40,60]}
+];
+const fmtEx=(e,v)=>e.u==='time'?mmss(v)+' min':num(v)+' '+e.u;
+/* Gelenk-Screen (Überkopfkniebeuge): Fußgelenk, Hüfte, Schulter je 3 Punkte + Symmetrie 1 Punkt = 10 */
+const JOINTS=[
+ {k:'fuss',n:'Fußgelenk',why:'Wie beweglich dein Sprunggelenk in der tiefen Hocke ist.',items:['Fersen bleiben am Boden','Füße zeigen gerade nach vorn','Knie bleiben über den Füßen']},
+ {k:'huefte',n:'Hüfte',why:'Wie tief und wie stabil du in die Hocke kommst.',items:['Hüfte kommt unter Kniehöhe','Becken bleibt gerade, kippt nicht ab','Gewicht bleibt mittig über dem Fuß']},
+ {k:'schulter',n:'Schulter',why:'Ob du die Arme über Kopf halten kannst, ohne auszuweichen.',items:['Arme bleiben senkrecht über dem Kopf','Rücken bleibt gerade, kein Hohlkreuz','Ellbogen bleiben gestreckt']},
+ {k:'sym',n:'Symmetrie',why:'Ob linke und rechte Seite gleich arbeiten.',items:['Links und rechts bewegen sich gleich']}];
+/* Checkup-Historie: mi = Index in BODY (Messung), plan = Plan, der danach startete */
+const CHECKUPS=[
+ {id:'c4',iso:'2026-10-26',date:'26.10.2026',time:'08:00',coach:'Marc-Luca',mi:5,plan:'p4',
+  r:{fuss:[1,1,0],huefte:[1,1,1],schulter:[0,1,1],sym:[1]},
+  notes:{fuss:'Knie fallen rechts leicht nach innen. Sprunggelenk-Mobility ins Warm-up.',huefte:'Unauffällig.',schulter:'Arme fallen am tiefsten Punkt nach vorn. Brustwirbelsäule mobilisieren.',sym:'Jetzt gleichmäßig.'},
+  coachNote:'Super Entwicklung beim Körperfett! Bitte vor jeder Einheit 5 Minuten Sprunggelenk und Brustwirbelsäule mobilisieren. Beim nächsten Checkup testen wir die Überkopfkniebeuge erneut. – Marc-Luca'},
+ {id:'c3',iso:'2026-09-28',date:'28.09.2026',time:'08:00',coach:'Marc-Luca',mi:4,plan:'p3',
+  r:{fuss:[1,1,0],huefte:[1,1,1],schulter:[0,1,1],sym:[0]},
+  notes:{fuss:'Knie rechts fällt nach innen.',huefte:'Tiefe jetzt sauber erreicht.',schulter:'Arme fallen nach vorn.',sym:'Gewicht geht nach links.'},
+  coachNote:'Hüfte top, die Tiefe passt jetzt. Nächster Fokus: Schulter und Symmetrie. – Marc-Luca'},
+ {id:'c2',iso:'2026-08-03',date:'03.08.2026',time:'08:30',coach:'Marc-Luca',mi:2,plan:'p2',
+  r:{fuss:[1,1,0],huefte:[1,1,0],schulter:[0,1,1],sym:[0]},
+  notes:{fuss:'Fersen bleiben jetzt unten.',huefte:'Gewicht geht noch auf die Zehen.',schulter:'Arme fallen nach vorn.',sym:'Gewicht geht nach links.'},
+  coachNote:'Fersen bleiben am Boden, sehr gut. Wir bauen jetzt mehr Volumen auf. – Marc-Luca'},
+ {id:'c1',iso:'2026-06-08',date:'08.06.2026',time:'09:00',coach:'Marc-Luca',mi:0,plan:'p1',
+  r:{fuss:[1,0,0],huefte:[1,1,0],schulter:[0,1,1],sym:[0]},
+  notes:{fuss:'Fersen heben ab, Füße drehen nach außen.',huefte:'Gewicht geht auf die Zehen.',schulter:'Arme fallen nach vorn.',sym:'Gewicht geht nach links.'},
+  coachNote:'Erster Checkup. Wir starten mit sauberer Technik und Mobility für Sprunggelenk und Schulter. – Marc-Luca'}];
+const ckPts=c=>Object.values(c.r).flat().reduce((a,x)=>a+x,0);
+/* Trainingspläne (Historie). ex: Index in EXERCISES → Sätze × Wdh pro Plan */
+const PLANS=[
+ {id:'p4',n:'Plan 4',t:'Kraftaufbau Unterkörper',from:'26.10.',to:'06.12.',i:3,week:'3 Einheiten pro Woche',focus:['Kniebeuge-Technik','Sprunggelenk-Mobility','Rumpf'],warm:['5 Min. Sprunggelenk-Mobility','Brustwirbelsäule rotieren','Goblet Squat 2×10']},
+ {id:'p3',n:'Plan 3',t:'Kraftausdauer',from:'28.09.',to:'25.10.',i:2,week:'3 Einheiten pro Woche',focus:['Hüfte','Zugbewegungen','Kondition'],warm:['Hüftöffner 2×8','Band Pull-Aparts 2×15','Assault Bike 3 Min.']},
+ {id:'p2',n:'Plan 2',t:'Technik & Volumen',from:'03.08.',to:'27.09.',i:1,week:'2–3 Einheiten pro Woche',focus:['Fersen am Boden','Volumen','Rumpf'],warm:['Wadendehnung 2×30 s','Glute Bridge 2×12','Rudern 3 Min.']},
+ {id:'p1',n:'Plan 1',t:'Grundlagen',from:'08.06.',to:'02.08.',i:0,week:'2 Einheiten pro Woche',focus:['Bewegungsmuster lernen','Mobility','Gewohnheit'],warm:['Sprunggelenk an der Wand 2×10','Katze-Kuh 2×8','Rudern 3 Min.']}];
+const SETS={e1:['3×8','4×6','4×5','5×5'],e2:['3×10','3×8','4×8','4×8'],e3:['3×10','3×8','4×6','4×6'],e4:['3×max','3×max','4×max','4×max'],e5:['3×','3×','3×','3×'],e6:['1×','1×','1×','1×'],e7:['3×','3×','4×','4×'],e8:['3×','3×','4×','4×']};
+const NEWS=[
+ {id:'nw1',date:'22.11.',tag:'Studio',t:'Neue Golf-Sim-Zeiten ab Dezember',img:'golf-simulator.jpg',x:'Ab 1. Dezember ist der Golfsimulator zusätzlich samstags von 9 bis 14 Uhr buchbar. Mitglieder melden sich wie gewohnt im Studio oder über die Website.'},
+ {id:'nw2',date:'20.11.',tag:'Challenge',t:'Dezember-Challenge: Ruderduell 2.000 m',img:'studio-bikes.jpg',x:'Im Dezember rudern alle 2.000 m auf Zeit. Deine beste Zeit trägt dein Coach ein, die Bestenliste siehst du in der App. Wer sich verbessert, bekommt +150 Punkte.'},
+ {id:'nw3',date:'18.11.',tag:'Info',t:'Öffnungszeiten über Weihnachten',x:'Vom 24. bis 26.12. und am 31.12. und 1.1. ist das Studio geschlossen. Zwischen den Jahren laufen die Kurse nach Sonderplan. Der Plan kommt Anfang Dezember hier in die App.'},
+ {id:'nw4',date:'10.11.',tag:'Kurse',t:'Mobility & Reha jetzt auch donnerstags',img:'trainer-bench.jpg',x:'Wegen der großen Nachfrage gibt es Mobility & Reha mit Lukas jetzt auch donnerstags um 16 Uhr.'}
+];
+const ARTICLES=[
+ {id:'a1',tag:'Wissen',min:4,t:'Wie viel Protein brauchst du wirklich?',img:'trainer-bench.jpg',x:['Wer regelmäßig Krafttraining macht, profitiert von mehr Protein als der Durchschnitt. Ein guter Richtwert sind 1,6 bis 2 g pro Kilogramm Körpergewicht am Tag.','Wichtiger als die exakte Zahl ist, dass du es verteilst: 3 bis 4 Mahlzeiten mit jeweils 25 bis 40 g Protein.','Gute Quellen sind Magerquark, Skyr, Eier, Hülsenfrüchte, Fisch und mageres Fleisch. Ein Shake hilft, wenn es im Alltag knapp wird.']},
+ {id:'a2',tag:'Tipps',min:3,t:'5 Frühstücks-Ideen mit 30 g Protein',img:'group.jpg',x:['1. Skyr mit Beeren und Haferflocken. 2. Rührei aus drei Eiern mit Vollkornbrot. 3. Overnight Oats mit Proteinpulver.','4. Hüttenkäse-Brot mit Tomate. 5. Ein Shake mit Banane und Erdnussmus, wenn es schnell gehen muss.','Faustregel: Jedes Frühstück braucht eine Proteinquelle, eine Kohlenhydratquelle und etwas Obst oder Gemüse.']},
+ {id:'a3',tag:'Tipps',min:2,t:'Trinken im Winter: unterschätzt',x:['Im Winter haben viele weniger Durst und trinken zu wenig. Das merkst du an Leistung, Konzentration und Erholung.','Stell dir morgens eine Flasche hin und trink vor jedem Training ein großes Glas Wasser. Tee zählt mit.']},
+ {id:'a4',tag:'Wissen',min:5,t:'Kreatin: Mythen und Fakten',img:'studio-gym.jpg',x:['Kreatin ist eines der am besten untersuchten Supplements. Es hilft bei kurzen, intensiven Belastungen wie Krafttraining und Sprints.','Eine Ladephase braucht es nicht. Entscheidend ist die regelmäßige Einnahme. Ob morgens oder abends, ist zweitrangig.','Kreatin bindet etwas Wasser im Muskel. Das kann auf der Waage 1 bis 2 kg ausmachen. Das ist kein Fett.','Sprich die Einnahme mit deinem Coach ab, vor allem bei Vorerkrankungen.']}
+];
+const BADGES=[
+ {n:'Erste Einheit',i:'star',got:true,d:'Deine erste Einheit bei MPT.'},
+ {n:'4-Wochen-Streak',i:'flame',got:true,d:'4 Wochen in Folge mindestens 2 Einheiten.'},
+ {n:'Checkup-Profi',i:'pulse',got:true,d:'3 Checkups absolviert.'},
+ {n:'Recap ×10',i:'poll',got:true,d:'10 Wochenrecaps ausgefüllt.'},
+ {n:'50. Einheit',i:'target',got:false,d:'Noch 2 Einheiten bis zur 50. (+250 Punkte).'},
+ {n:'Frühaufsteher',i:'clock',got:false,d:'10 Einheiten vor 9 Uhr.'},
+ {n:'12-Wochen-Streak',i:'flame',got:false,d:'12 Wochen in Folge. Du stehst bei 7.'},
+ {n:'Challenge-Sieg',i:'trophy',got:false,d:'Platz 1 in einer Monats-Challenge.'}
+];
+const RANKING=[['Jonas K.',14],['Sarah W.',12],['Tim B.',11],['Lena M.',9,true],['Anna S.',9],['Max R.',8],['Julia H.',7],['Paul D.',6]];
+
+/* =================== Zustand =================== */
+const SEED=()=>({
+ v:4,loggedIn:false,theme:'dark',inactive:false,
+ user:{first:'Lena',name:'Lena Meyer',ini:'LM',mail:'lena.meyer@demo.mpt',phone:'0151 23456789',birth:'14.06.1994',since:'März 2025',contract:'Semi-Personal Monats-Abo · bis 3×/Woche',coach:'Marc-Luca',goal:'Körperfett senken, kräftiger werden',units:48,monthUnits:9,streak:7,weekDone:2},
+ points:1240,
+ bookings:[
+  {id:'b1',type:'group',date:'2026-11-26',time:'17:00',end:'18:00',title:'Semi-Personal',coach:'Marc-Luca',status:'confirmed',sid:'s1',persons:1},
+  {id:'b2',type:'group',date:'2026-12-03',time:'17:00',end:'18:00',title:'Semi-Personal',coach:'Marc-Luca',status:'confirmed',sid:'s1',persons:1},
+  {id:'b3',type:'group',date:'2026-12-01',time:'16:00',end:'17:00',title:'Semi-Personal',coach:'Marc-Luca',status:'confirmed',sid:'s2',persons:1},
+  {id:'b4',type:'group',date:'2026-12-08',time:'16:00',end:'17:00',title:'Semi-Personal',coach:'Marc-Luca',status:'confirmed',sid:'s2',persons:1},
+  {id:'b5',type:'checkup',date:'2026-11-27',time:'08:00',end:'08:30',title:'Checkup',coach:'Marc-Luca',status:'confirmed',persons:1},
+  {id:'b6',type:'pt',date:'2026-11-30',time:'15:00',end:'16:00',title:'Personal Training',coach:'Marc-Luca',status:'proposed',prop:'14:30',persons:1},
+  {id:'b7',type:'group',date:'2026-11-25',time:'19:30',end:'20:30',title:'Semi-Personal',coach:'Marc-Luca',status:'waitlist',wait:3,persons:1}
+ ],
+ history:[
+  {date:'2026-11-24',time:'16:00',title:'Semi-Personal',coach:'Marc-Luca',ok:true},
+  {date:'2026-11-23',time:'17:00',title:'Functional Athletik',coach:'Marc-Luca',ok:true},
+  {date:'2026-11-20',time:'17:00',title:'Kraft & Kondition',coach:'Marc-Luca',ok:true},
+  {date:'2026-11-19',time:'17:00',title:'Semi-Personal',coach:'Marc-Luca',ok:true},
+  {date:'2026-11-17',time:'16:00',title:'Semi-Personal',coach:'Marc-Luca',ok:true},
+  {date:'2026-11-13',time:'17:00',title:'Kraft & Kondition',coach:'Marc-Luca',ok:false},
+  {date:'2026-11-12',time:'17:00',title:'Semi-Personal',coach:'Marc-Luca',ok:true},
+  {date:'2026-11-10',time:'16:00',title:'Semi-Personal',coach:'Marc-Luca',ok:true}
+ ],
+ scores:[{kw:42,s:71,t:7,sl:6,n:7,e:8},{kw:43,s:74,t:8,sl:6,n:7,e:8},{kw:44,s:70,t:6,sl:7,n:7,e:8},{kw:45,s:76,t:8,sl:7,n:7,e:8},{kw:46,s:79,t:8,sl:7,n:7,e:9},{kw:47,s:83,t:9,sl:7,n:7,e:9}],
+ recapDone:false,
+ survey:null,
+ cart:[],
+ requests:[{id:'r1',date:'12.11.',items:[['MPT Whey Protein · Schoko',1,34.9]],status:'Abgeholt'}],
+ supps:[
+  {pid:'p4',name:'Kreatin Monohydrat',when:'täglich, Zeitpunkt egal',days:18,of:100},
+  {pid:'p3',name:'Magnesium Bisglycinat',when:'abends',days:4,of:60},
+  {pid:'p5',name:'Omega-3',when:'zu einer Mahlzeit',days:26,of:60},
+  {pid:null,name:'Vitamin D3',when:'morgens · Oktober bis März',days:40,of:90}
+ ],
+ notifs:[
+  {id:'n1',k:'me',i:'clock',t:'Neuer Terminvorschlag',x:'Marc-Luca schlägt für dein Personal Training am Mo 30.11. 14:30 statt 15:00 vor.',at:'vor 20 Min.',go:'proposal',read:false},
+  {id:'n2',k:'me',i:'users',t:'Du stehst auf der Warteliste',x:'Platz 3 für heute 19:30 Semi-Personal. Wird ein Platz frei, rückst du automatisch nach.',at:'vor 1 Std.',go:'mybookings',read:false},
+  {id:'n3',k:'me',i:'pill',t:'Magnesium bald leer',x:'Dein Vorrat reicht noch ca. 4 Tage. Jetzt im Studio nachbestellen?',at:'heute, 08:00',go:'supps',read:false},
+  {id:'n6',k:'news',i:'mega',t:'Neue Golf-Sim-Zeiten ab Dezember',x:'Samstags zusätzlich von 9 bis 14 Uhr.',at:'22.11.',go:'news|nw1',read:false},
+  {id:'n4',k:'me',i:'pulse',t:'Messung steht an',x:'Checkup am Fr 27.11. um 08:00: Messung, Planübersicht und Gelenk-Screen.',at:'gestern',go:'stats-checkup',read:true},
+  {id:'n5',k:'me',i:'flame',t:'Noch 1 Einheit für deinen Streak',x:'Eine Einheit fehlt diese Woche für Wochen-Streak Nr. 8.',at:'gestern',go:'book-group',read:true},
+  {id:'n7',k:'news',i:'trophy',t:'Dezember-Challenge: Ruderduell',x:'2.000 m auf Zeit. Bestenliste in der App.',at:'20.11.',go:'challenge',read:true},
+  {id:'n8',k:'news',i:'mega',t:'Öffnungszeiten über Weihnachten',x:'24. bis 26.12. sowie 31.12. und 1.1. geschlossen.',at:'18.11.',go:'news|nw3',read:true}
+ ],
+ push:{training:true,streak:true,measure:true,news:true,supps:true,booking:true},
+ challengeJoin:false
+});
+let st;
+try{st=JSON.parse(localStorage.getItem('mpt-demo'));if(!st||st.v!==4)st=SEED()}catch(e){st=SEED()}
+if(!'EFGH'.includes(st.homeV||'x'))st.homeV='H';st.moreV=st.moreV||'D';
+const save=()=>{try{localStorage.setItem('mpt-demo',JSON.stringify(st))}catch(e){}};
+/* flüchtiger UI-Zustand */
+const ui={stack:[{s:'home'}],tab:'home',sheet:null,bookType:'group',day:TISO,statTab:'body',metric:'kfa',notifTab:'all',shopCat:'Alle',
+ rc:{step:0,yn:[null,null,null],sq:null,en:null,fo:null,tr:null,note:''},
+ pt:{coach:'Marc-Luca',date:null,time:null,persons:1,note:''},
+ so:{persons:1,series:false,weeks:4},sv:{times:[],neu:null,text:''},variant:{},
+ /* Feature-Update 11/2026 */
+ termView:'list',calMonth:null,calDay:null,wk:0,wkF:'Semi-Personal',joint:null,scoreK:'s'};
+
+/* =================== Abgeleitete Werte =================== */
+const C=id=>COURSES.find(c=>c.id===id);
+const P=id=>PRODUCTS.find(p=>p.id===id);
+const upcoming=()=>st.bookings.filter(b=>diffD(b.date)>=0).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+const nextConfirmed=()=>upcoming().find(b=>b.status==='confirmed');
+const unread=()=>st.notifs.filter(n=>!n.read).length;
+const cartCount=()=>st.cart.reduce((a,c)=>a+c.qty,0);
+const lastScore=()=>st.scores[st.scores.length-1];
+const level=()=>{const L=[[0,'Starter'],[250,'Rookie'],[600,'Aktiv'],[1000,'Athlet'],[2000,'Performer'],[3500,'Legende']];let i=0;L.forEach((l,k)=>{if(st.points>=l[0])i=k});return{n:i+1,name:L[i][1],from:L[i][0],to:(L[i+1]||[L[i][0]+1])[0],next:(L[i+1]||['',''])[1]}};
+function slotsFor(ds){const d=parse(ds);const wk=Math.floor((d-new Date(2026,10,23))/(7*864e5));
+ return COURSES.filter(c=>c.day===d.getDay()).map(c=>{let n=c.base+(wk<=0?0:((d.getDate()+parseInt(c.start))%3)-1);n=Math.max(0,Math.min(6,n));
+  const mine=st.bookings.find(b=>b.type==='group'&&b.date===ds&&b.time===c.start);
+  if(mine&&mine.status==='confirmed')n=Math.min(6,n+mine.persons);
+  const full=n>=6;const wait=full?1+(d.getDate()%3):0;
+  return{...c,date:ds,n,full,wait,mine}})}
+const dayHasMine=ds=>st.bookings.some(b=>b.date===ds);
+const typeName={group:'Kurs',pt:'Personal Training',checkup:'Checkup'};
+function statusPill(b){return b.status==='confirmed'?`<span class="pill ok">${ic('check','s')}Bestätigt</span>`:b.status==='waitlist'?`<span class="pill grey">Warteliste · Platz ${b.wait}</span>`:b.status==='requested'?`<span class="pill grey">Angefragt</span>`:`<span class="pill solid">Neuer Vorschlag</span>`}
+
+/* =================== Diagramme =================== */
+function ring(v,size=120,sw=10,label='VON 100'){const r=(size-sw)/2,c=2*Math.PI*r,h=size/2;
+ return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="flex:0 0 auto"><circle cx="${h}" cy="${h}" r="${r}" fill="none" style="stroke:var(--line)" stroke-width="${sw}"/><circle cx="${h}" cy="${h}" r="${r}" fill="none" style="stroke:var(--acc)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c*v/100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${h} ${h})"/><text x="${h}" y="${h+size*.11}" text-anchor="middle" class="ringv" style="font-size:${size*.33}px">${v}</text>${label?`<text x="${h}" y="${h+size*.27}" text-anchor="middle" class="ringl">${label}</text>`:''}</svg>`}
+function line(vals,labels,o={}){const W=320,H=o.vals?140:120,pl=o.vals?16:8,pr=o.vals?16:8,pt=o.vals?28:14,pb=22,f=o.fmt||(v=>num(v));const mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;
+ const xs=vals.map((_,i)=>pl+i*(W-pl-pr)/(vals.length-1)),ys=vals.map(v=>pt+(1-(v-mn)/rg)*(H-pt-pb));
+ const p=xs.map((x,i)=>`${i?'L':'M'}${x.toFixed(1)} ${ys[i].toFixed(1)}`).join(' ');
+ const id='ch'+(++chN);CH[id]={vals,tips:o.tips||labels,xs,ys,W,H,f,unit:o.unit||'',pt,pb};
+ return `<div class="scrub" data-ch="${id}"><svg viewBox="0 0 ${W} ${H}" class="chart"><g class="cur" style="display:none"><line x1="0" x2="0" y1="${pt-8}" y2="${H-pb}"/><circle r="6" cx="0" cy="0"/></g><defs><linearGradient id="lg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f2611d" stop-opacity=".32"/><stop offset="1" stop-color="#f2611d" stop-opacity="0"/></linearGradient></defs><path d="${p} L${xs[xs.length-1]} ${H-pb} L${xs[0]} ${H-pb}Z" fill="url(#lg)"/><path d="${p}" fill="none" style="stroke:var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>${xs.map((x,i)=>`<circle cx="${x}" cy="${ys[i]}" r="${i===xs.length-1?4.5:3}" style="fill:${i===xs.length-1?'var(--acc)':'var(--bg)'};stroke:var(--acc)" stroke-width="2"/>`).join('')}${o.vals?vals.map((v,i)=>`<text x="${xs[i]}" y="${ys[i]-11}" text-anchor="middle" class="vl">${f(v)}</text>`).join(''):''}${labels.map((l,i)=>`<text x="${xs[i]}" y="${H-5}" text-anchor="${i===0?'start':i===labels.length-1?'end':'middle'}" class="ax">${l}</text>`).join('')}</svg></div>`}
+/* Graph-Scrubbing: Finger/Maus über den Graphen → Wert, Datum und Veränderung zum letzten Mal */
+const CH={};let chN=0,scrubEl=null,scrubT;
+function scrubAt(el,x){const d=CH[el.dataset.ch];if(!d)return;const svg=el.querySelector('svg'),r=svg.getBoundingClientRect(),vx=(x-r.left)/r.width*d.W;
+ let i=0;d.xs.forEach((px,k)=>{if(Math.abs(px-vx)<Math.abs(d.xs[i]-vx))i=k});
+ const g=svg.querySelector('.cur');g.style.display='';g.querySelector('line').setAttribute('x1',d.xs[i]);g.querySelector('line').setAttribute('x2',d.xs[i]);const c=g.querySelector('circle');c.setAttribute('cx',d.xs[i]);c.setAttribute('cy',d.ys[i]);
+ let t=el.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';el.appendChild(t)}
+ const v=d.vals[i],dv=i?v-d.vals[i-1]:null,fd=dv===null?'erster Wert':dv===0?'gleich wie beim letzten Mal':`${dv>0?'+':'−'}${d.f(Math.abs(dv))}${d.unit} zum letzten Mal`;
+ t.innerHTML=`<small>${d.tips[i]}</small>${d.f(v)}${d.unit}<div class="d">${fd}</div>`;
+ t.style.left=Math.max(18,Math.min(82,d.xs[i]/d.W*100))+'%';t.style.top=(d.ys[i]/d.H*100)+'%'}
+function scrubEnd(el,delay=0){clearTimeout(scrubT);scrubT=setTimeout(()=>{if(!el||scrubEl===el)return;el.querySelector('.tip')?.remove();const g=el.querySelector('.cur');if(g)g.style.display='none'},delay)}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('.scrub');if(!el)return;clearTimeout(scrubT);scrubEl=el;scrubAt(el,e.clientX)});
+document.addEventListener('pointermove',e=>{if(scrubEl){scrubAt(scrubEl,e.clientX);return}if(e.pointerType==='mouse'){const el=e.target.closest('.scrub');if(el){clearTimeout(scrubT);scrubAt(el,e.clientX)}}});
+['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,e=>{if(!scrubEl)return;const el=scrubEl;scrubEl=null;scrubEnd(el,e.pointerType==='mouse'?0:1600)}));
+document.addEventListener('pointerout',e=>{const el=e.target.closest('.scrub');if(el&&e.pointerType==='mouse'&&!el.contains(e.relatedTarget)&&!scrubEl)scrubEnd(el)});
+const scrubHint=()=>`<div class="hint">${ic('chev','s')}Finger über den Graphen ziehen: Werte mit Datum</div>`;
+function bars(items){const mx=Math.max(...items.map(i=>i.v));return `<div class="bars">${items.map((it,k)=>`<div class="${it.cur?'cur':''}"><b>${it.lab??it.v}</b><i style="height:${Math.max(8,it.v/mx*78)}%"></i>${it.x}</div>`).join('')}</div>`}
+
+/* =================== Gemeinsame Teile =================== */
+function navBar(scr){return `<div class="nav"><div class="bg"></div><div class="l">${scr.root||scr.gate?'':`<button class="rbtn" data-a="back" aria-label="Zurück">${ic('back','s')}</button>`}</div><div class="ct">${scr.title}</div><div class="act">${scr.extra||''}${scr.root?`<button class="rbtn ${unread()?'dot':''}" data-a="go" data-v="notifs" aria-label="Neuigkeiten">${ic('bell','s')}</button><button class="av" data-a="go" data-v="profile" aria-label="Profil">${st.user.ini}</button>`:''}</div></div>`}
+const largeTitle=scr=>`<div class="lt">${scr.sub?`<small>${scr.sub}</small>`:''}<h1 class="disp">${scr.title}</h1></div>`;
+const TABS=[['home','home','Home'],['stats','chart','Statistik'],['book','cal','Buchen'],['more','more','Mehr']];
+const tabbar=()=>`<nav class="tabs">${TABS.map(([k,i,l])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-v="${k}">${ic(i)}${l}</button>`).join('')}</nav>`;
+const statusBar=()=>`<div class="status"><span>9:41</span><span class="bat"></span></div>`;
+const secT=(t,btn,v)=>`<div class="sec-t"><h3>${t}</h3>${btn?`<button data-a="go" data-v="${v}">${btn}</button>`:''}</div>`;
+function bookingRow(b,click=true){const t=b.status==='proposed'?`${b.time} → ${b.prop}`:b.time;
+ return `<button class="li" ${click?`data-a="openBooking" data-v="${b.id}"`:''}><span class="ib">${ic(b.type==='group'?'users':b.type==='pt'?'user':'pulse','s')}</span><div class="grow">${b.title}${b.persons>1?` · ${b.persons} Pers.`:''}<small>${rel(b.date)}, ${t} · ${b.coach}${b.sid?' · Serie':''}</small></div><span class="r">${statusPill(b)}</span></button>`}
+function historyRow(h){return `<div class="li"><span class="chk ${h.ok?'ok':''}">${ic(h.ok?'check':'x','s')}</span><div class="grow">${h.title}<small>${rel(h.date)}, ${h.time} · ${h.coach}</small></div><span class="r">${h.ok?'besucht':'abgesagt'}</span></div>`}
+
+/* =================== Screens =================== */
+const S={};
+
+/* ---------- Home: gemeinsame Bausteine ---------- */
+function todayBlock(){const tb=st.bookings.find(b=>b.date===TISO&&b.status==='confirmed');
+ if(tb){const s=slotsFor(TISO).find(x=>x.start===tb.time);return `<button class="hero" style="background-image:url(../assets/img/studio-gym.jpg)" data-a="openBooking" data-v="${tb.id}"><span class="pill solid" style="align-self:flex-start">Heute</span><div class="disp">${tb.time} · ${tb.title}</div><div class="meta"><span>mit ${tb.coach}${s?` · ${s.n}/6 Plätze`:''}</span>${ic('chev','s')}</div></button>`}
+ const wl=st.bookings.find(b=>b.date===TISO&&b.status==='waitlist'),free=slotsFor(TISO).filter(s=>!s.full&&!s.restricted&&!s.mine),nb=nextConfirmed();
+ return `<div class="card"><div class="row"><div class="grow"><div class="lbl">Heute</div><div class="disp" style="font-size:26px;margin-top:6px">Noch kein Training<br>gebucht</div></div><span class="ib">${ic('cal','s')}</span></div>${wl?`<button class="pill" style="margin-top:10px" data-a="openBooking" data-v="${wl.id}">${ic('clock','s')}Warteliste ${wl.time} · Platz ${wl.wait}</button>`:''}${free.length?`<div class="hscroll" style="margin-top:14px">${free.map(s=>`<button class="qslot" data-a="slot" data-v="${s.id}|${s.date}"><b>${s.start}</b><span>${s.title}</span><small>${6-s.n} frei</small></button>`).join('')}</div>`:'<div class="muted small" style="margin-top:8px">Heute ist nichts mehr frei.</div>'}${nb?`<button class="nextl" style="width:100%" data-a="openBooking" data-v="${nb.id}">${ic('clock','s')}<span class="grow">Nächster Termin: <b style="color:var(--text)">${rel(nb.date)}, ${nb.time}</b> · ${nb.title}</span>${ic('chev','s')}</button>`:''}</div>`}
+const recapBlock=()=>st.recapDone?`<button class="card row" data-a="go" data-v="stats-score"><span class="ib">${ic('check','s')}</span><div class="grow"><b style="font-size:14px">Wochenrecap KW 48 erledigt</b><div class="muted small">+30 Punkte gutgeschrieben</div></div>${ic('chev','s muted')}</button>`
+ :`<button class="card stripe row" data-a="go" data-v="recap"><div class="grow"><div class="lbl">Fällig bis Sonntag</div><div style="font:800 16px Inter;margin-top:2px">Wochenrecap ausfüllen</div><div style="font-size:12px">+30 Punkte · dauert 1 Minute</div></div>${ic('chev')}</button>`;
+function todos(){const t=[];const pr=st.bookings.find(b=>b.status==='proposed');
+ if(pr)t.push({i:'clock',t:'Neuer Terminvorschlag',s:`${pr.title} · ${dS(pr.date)} ${pr.prop}`,a:'openBooking',v:pr.id,hot:1});
+ if(!st.survey)t.push({i:'poll',t:'Umfrage: Trainingszeiten 2027',s:'Pflicht · 3 Fragen',v:'survey'});
+ st.supps.filter(s=>s.days<=7).forEach(s=>t.push({i:'pill',t:`${s.name.split(' ')[0]} bald leer`,s:`Reicht noch ca. ${s.days} Tage`,v:'supps'}));
+ return t}
+const todoRow=x=>`<button class="gr" data-a="${x.a||'go'}" data-v="${x.v}"><span class="sq ${x.hot?'o':''}">${ic(x.i,'s')}</span><span class="grow">${x.t}<small style="display:block;font:500 12px Inter;color:var(--muted)">${x.s}</small></span>${ic('chev','s muted')}</button>`;
+const scoreDelta=()=>{const a=st.scores,d=a[a.length-1].s-a[a.length-2].s;return (d>=0?'+':'')+d};
+const homeSub=()=>`${WDL[TODAY.getDay()]}, ${TODAY.getDate()}. ${MON[TODAY.getMonth()]}`;
+function inactiveBlock(){return st.inactive?`<div class="card" style="border-color:var(--acc)"><div class="row"><span class="ib hot">${ic('alert','s')}</span><div class="grow"><b style="font-size:14px">Seit 12 Tagen kein Training</b><div class="muted small">Dein Streak ist in Gefahr. Wir vermissen dich!</div></div></div></div>`:''}
+const newsRows=n=>`<div class="grp">${NEWS.slice(0,n).map(x=>`<button class="gr" data-a="go" data-v="news|${x.id}"><span class="sq">${ic('mega','s')}</span><span class="grow">${x.t}<small style="display:block;font:500 12px Inter;color:var(--muted)">${x.tag} · ${x.date}</small></span>${ic('chev','s muted')}</button>`).join('')}</div>`;
+
+/* Variante A · Fokus: heute, Aufgaben als gruppierte Liste, Woche in einer Karte */
+function homeA(){const u=st.user,ls=lastScore(),t=todos();
+ let b=inactiveBlock()+todayBlock()+recapBlock();
+ if(t.length)b+=secT('Für dich')+`<div class="grp">${t.map(todoRow).join('')}</div>`;
+ b+=secT('Deine Woche','Statistik','stats-score')+`<div class="card wk3"><button data-a="go" data-v="stats-score">${ring(ls.s,64,6,'')}<span class="lbl">Score</span><small class="ok">${scoreDelta()}</small></button><button data-a="go" data-v="rewards"><div class="disp acc" style="font-size:44px;line-height:.9">${u.streak}</div><span class="lbl">Streak</span><div class="dots" style="margin:0">${[0,1,2].map(i=>`<i style="width:14px" class="${i<u.weekDone?'on':''}"></i>`).join('')}</div></button><button data-a="go" data-v="rewards"><div class="disp" style="font-size:30px;line-height:1">${st.points.toLocaleString('de-DE')}</div><span class="lbl">Punkte</span><small class="muted">Level ${level().n}</small></button></div>`;
+ b+=secT('Letzte Trainings','Alle','mybookings')+`<div class="card" style="padding:2px 16px"><div class="list">${st.history.slice(0,3).map(historyRow).join('')}</div></div>`;
+ b+=secT('News','Alle anzeigen','news')+newsRows(2);
+ return b}
+
+/* Variante B · Widgets: verschiedene Größen statt gleicher Kacheln */
+function homeB(){const u=st.user,ls=lastScore(),t=todos(),ch=upcoming().find(x=>x.type==='checkup');
+ let b=inactiveBlock()+todayBlock()+recapBlock();
+ b+=`<div class="bento"><button class="card tall" data-a="go" data-v="stats-score"><div class="lbl">Score · KW ${ls.kw}</div>${ring(ls.s,104,9,'')}<div class="subsc" style="width:100%">${[['Training',ls.t],['Schlaf',ls.sl],['Ernährung',ls.n],['Energie',ls.e]].map(([l,v])=>`<div style="grid-template-columns:62px 1fr 16px">${l}<span class="bar"><i style="width:${v*10}%"></i></span><b>${v}</b></div>`).join('')}</div></button>
+  <button class="card sm" data-a="go" data-v="rewards"><div class="lbl">Streak</div><div class="disp acc" style="font-size:40px;line-height:1">${u.streak}<span style="font-size:16px"> Wo.</span></div><div class="dots" style="margin-top:4px">${[0,1,2].map(i=>`<i style="width:18px" class="${i<u.weekDone?'on':''}"></i>`).join('')}</div></button>
+  <button class="card sm" data-a="go" data-v="rewards"><div class="lbl">Punkte</div><div class="disp" style="font-size:30px;line-height:1.1">${st.points.toLocaleString('de-DE')}</div><small class="muted" style="font-size:11.5px">Level ${level().n} · ${level().name}</small></button></div>`;
+ const f=[...t.map(x=>({...x,go:x.a?null:x.v})),ch?{i:'pulse',t:'Checkup',s:`${rel(ch.date)}, ${ch.time}`,v:'stats-checkup'}:null,{i:'target',t:'Challenge November',s:`Platz 4 · ${u.monthUnits}/12`,v:'challenge'}].filter(Boolean);
+ b+=secT('Für dich')+`<div class="hscroll">${f.map(x=>`<button class="fcard ${x.hot?'hot':''}" data-a="${x.a||'go'}" data-v="${x.v}"><span class="ib">${ic(x.i,'s')}</span><b>${x.t}</b><small>${x.s}</small></button>`).join('')}</div>`;
+ b+=secT('News','Alle anzeigen','news')+`<div class="hscroll">${NEWS.map(n=>`<button class="ncard" data-a="go" data-v="news|${n.id}"><div class="im" style="background-image:url(../assets/img/${n.img||'group.jpg'})"></div><div class="tx"><div class="lbl">${n.tag} · ${n.date}</div><b>${n.t}</b></div></button>`).join('')}</div>`;
+ return b}
+
+/* Variante C · Woche: Wochenleiste oben, darunter eine Zeitleiste */
+function homeC(){const u=st.user,t=todos();const mon=addD(TODAY,-((TODAY.getDay()+6)%7));
+ const days=Array.from({length:7},(_,i)=>{const d=addD(mon,i),ds=iso(d),done=st.history.some(h=>h.date===ds&&h.ok),plan=st.bookings.some(b=>b.date===ds&&b.status==='confirmed');return `<div class="${ds===TISO?'today':''} ${done?'done':plan?'plan':''}">${WD[d.getDay()]}<i>${done?ic('check','s'):d.getDate()}</i></div>`}).join('');
+ let b=inactiveBlock()+`<button class="card" data-a="go" data-v="rewards" style="text-align:left"><div class="row"><div class="grow"><div class="lbl">Diese Woche</div><b style="font-size:16px">${u.weekDone} von 3 Einheiten</b></div><span class="pill">${ic('flame','s')}${u.streak} Wochen</span></div><div class="week">${days}</div></button>`;
+ b+=secT('Heute')+todayBlock()+recapBlock();
+ const up=upcoming().filter(x=>x.date!==TISO||x.status!=='confirmed').slice(0,4);
+ b+=secT('Als Nächstes','Alle','mybookings')+`<div class="tl">${up.map(x=>{const d=parse(x.date);return `<div class="d">${WD[d.getDay()]}<small>${d.getDate()}.${d.getMonth()+1}.</small></div><div class="c"><button class="card row" style="width:100%" data-a="openBooking" data-v="${x.id}"><div class="grow"><b style="font-size:14px">${x.status==='proposed'?x.prop:x.time} · ${x.title}</b><div class="muted small" style="margin:2px 0 8px">${x.coach}${x.sid?' · Serie':''}</div>${statusPill(x)}</div>${ic('chev','s muted')}</button></div>`}).join('')}</div>`;
+ if(t.length)b+=secT('Für dich')+`<div class="grp">${t.map(todoRow).join('')}</div>`;
+ const ls=lastScore();
+ b+=`<button class="card row" data-a="go" data-v="stats-score" style="gap:14px">${ring(ls.s,64,6,'')}<div class="grow"><div class="lbl">MPT Score · KW ${ls.kw}</div><b style="font-size:15px">${scoreDelta()} zur Vorwoche</b></div>${ic('chev','s muted')}</button>`;
+ const n=NEWS[0];
+ b+=secT('Neu im Studio','Alle','news')+`<button class="ncard" style="flex:none;width:100%" data-a="go" data-v="news|${n.id}"><div class="im" style="height:150px;background-image:url(../assets/img/${n.img})"></div><div class="tx"><div class="lbl">${n.tag} · ${n.date}</div><b style="font-size:15px">${n.t}</b></div></button>`;
+ return b}
+
+
+/* Variante D · Woche zuerst, Training buchen kompakt weiter unten */
+function todayCompact(){const tb=st.bookings.find(b=>b.date===TISO&&b.status==='confirmed');
+ if(tb)return `<button class="card row" data-a="openBooking" data-v="${tb.id}"><span class="ib hot">${ic('cal','s')}</span><div class="grow"><div class="lbl">Heute</div><b style="font-size:15px">${tb.time} · ${tb.title}</b><div class="muted small">mit ${tb.coach}</div></div>${ic('chev','s muted')}</button>`;
+ const wl=st.bookings.find(b=>b.date===TISO&&b.status==='waitlist'),free=slotsFor(TISO).filter(s=>!s.full&&!s.restricted&&!s.mine),nb=nextConfirmed();
+ return `<div class="card" style="padding:14px 16px"><div class="row"><span class="ib">${ic('cal','s')}</span><div class="grow"><b style="font-size:14px">Heute trainieren?</b><div class="muted small">${wl?`Warteliste ${wl.time} · Platz ${wl.wait}`:nb?`Nächster Termin: ${rel(nb.date)}, ${nb.time}`:'Noch nichts gebucht'}</div></div></div>${free.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${free.map(s=>`<button class="chip" style="color:var(--text)" data-a="slot" data-v="${s.id}|${s.date}"><b>${s.start}</b> · ${s.title}</button>`).join('')}</div>`:''}</div>`}
+function homeD(){const u=st.user,ls=lastScore(),t=todos();
+ let b=inactiveBlock()+`<div class="card wk3"><button data-a="go" data-v="stats-score">${ring(ls.s,64,6,'')}<span class="lbl">Score</span><small class="ok">${scoreDelta()}</small></button><button data-a="go" data-v="rewards"><div class="disp acc" style="font-size:44px;line-height:.9">${u.streak}</div><span class="lbl">Streak</span><div class="dots" style="margin:0">${[0,1,2].map(i=>`<i style="width:14px" class="${i<u.weekDone?'on':''}"></i>`).join('')}</div></button><button data-a="go" data-v="rewards"><div class="disp" style="font-size:30px;line-height:1">${st.points.toLocaleString('de-DE')}</div><span class="lbl">Punkte</span><small class="muted">Level ${level().n}</small></button></div>`;
+ b+=recapBlock();
+ if(t.length)b+=secT('Für dich')+`<div class="grp">${t.map(todoRow).join('')}</div>`;
+ b+=secT('Training','Buchen','book-group')+todayCompact();
+ b+=secT('Letzte Trainings','Alle','mybookings')+`<div class="card" style="padding:2px 16px"><div class="list">${st.history.slice(0,3).map(historyRow).join('')}</div></div>`;
+ b+=secT('News','Alle anzeigen','news')+newsRows(2);
+ return b}
+
+
+/* ================= Neue Home-Konzepte ================= */
+function weekRing(done,total=3,size=196,sw=16){const r=(size-sw)/2,c=2*Math.PI*r,h=size/2,gap=10,seg=c*(360/total-gap)/360;
+ let s='';for(let i=0;i<total;i++){const rot=-90+i*360/total+gap/2;s+=`<circle cx="${h}" cy="${h}" r="${r}" fill="none" style="stroke:${i<done?'var(--acc)':'var(--line)'}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${seg.toFixed(1)} ${c.toFixed(1)}" transform="rotate(${rot} ${h} ${h})"/>`}
+ return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${s}<text x="${h}" y="${h+14}" text-anchor="middle" class="ringv" style="font-size:54px">${done}/${total}</text><text x="${h}" y="${h+38}" text-anchor="middle" class="ringl" style="font-size:10px">EINHEITEN DIESE WOCHE</text></svg>`}
+function spark(vals,w=96,h=34){const mn=Math.min(...vals),mx=Math.max(...vals),rg=(mx-mn)||1;const p=vals.map((v,i)=>`${i?'L':'M'}${(i*(w-6)/(vals.length-1)+3).toFixed(1)} ${(3+(1-(v-mn)/rg)*(h-6)).toFixed(1)}`).join(' ');
+ return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="flex:0 0 auto"><path d="${p}" fill="none" style="stroke:var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
+function todayState(){const tb=st.bookings.find(b=>b.date===TISO&&b.status==='confirmed'),wl=st.bookings.find(b=>b.date===TISO&&b.status==='waitlist'),free=slotsFor(TISO).filter(s=>!s.full&&!s.restricted&&!s.mine);return{tb,wl,free,nb:nextConfirmed()}}
+const kfaDelta=()=>{const v=BODY.kfa.v;return num(v[v.length-1]-v[0])};
+
+/* 1 · Ring: ein Wochenziel, ein nächster Schritt, eine Agenda */
+function homeE(){const u=st.user,{tb,wl,free,nb}=todayState(),ls=lastScore(),left=Math.max(0,3-u.weekDone);
+ let b=inactiveBlock()+`<button class="card ringcard" data-a="go" data-v="rewards">${weekRing(u.weekDone)}<div class="row" style="justify-content:center;gap:8px;margin-top:6px"><span class="pill">${ic('flame','s')}${u.streak} Wochen Streak</span><span class="muted small">${left?`noch ${left} für Woche ${u.streak+1}`:'Woche geschafft!'}</span></div></button>`;
+ if(tb)b+=`<button class="card nextstep" data-a="openBooking" data-v="${tb.id}"><div class="lbl">Heute</div><div class="row"><div class="grow"><div class="ns-t">${tb.time} · ${tb.title}</div><div class="muted small">mit ${tb.coach}</div></div><span class="btn sm">Details</span></div></button>`;
+ else if(free.length){const s=free[0];b+=`<div class="card nextstep"><div class="lbl">Dein nächster Schritt</div><div class="row"><div class="grow"><div class="ns-t">Heute ${s.start} · ${s.title}</div><div class="muted small">${6-s.n} Plätze frei · ${s.coach}</div></div><button class="btn sm" data-a="slot" data-v="${s.id}|${s.date}">Buchen</button></div>${free.length>1?`<button class="nextl" style="width:100%;margin-top:12px" data-a="go" data-v="book-group"><span class="grow">${free.length-1} weitere Zeit${free.length>2?'en':''} heute</span>${ic('chev','s')}</button>`:''}</div>`}
+ b+=recapBlock();
+ const ag=upcoming().filter(x=>x.status!=='requested').slice(0,4);
+ b+=secT('Agenda','Alle','mybookings')+`<div class="grp">${ag.map(x=>{const d=parse(x.date);return `<button class="gr" data-a="openBooking" data-v="${x.id}"><span class="agt"><b>${x.status==='proposed'?x.prop:x.time}</b><small>${rel(x.date)}</small></span><span class="grow">${x.title}<small style="display:block;font:500 12px Inter;color:${x.status==='proposed'||x.status==='waitlist'?'var(--acc)':'var(--muted)'}">${x.status==='confirmed'?x.coach:stTxt(x)}</small></span>${ic('chev','s muted')}</button>`}).join('')}</div>`;
+ const t=todos().filter(x=>x.a!=='openBooking');
+ if(t.length)b+=secT('Zu erledigen')+`<div class="grp">${t.map(todoRow).join('')}</div>`;
+ b+=`<button class="card row" data-a="go" data-v="stats-score"><div class="grow"><div class="lbl">MPT Score</div><div class="row" style="gap:8px;align-items:baseline"><span class="disp" style="font-size:34px">${ls.s}</span><span class="ok small" style="font-weight:800">${scoreDelta()} zur Vorwoche</span></div></div>${spark(st.scores.map(s=>s.s))}</button>`;
+ b+=`<button class="card row" data-a="go" data-v="news|${NEWS[0].id}" style="padding:12px 16px"><span class="ib">${ic('mega','s')}</span><div class="grow"><div class="lbl">Neu im Studio</div><b style="font-size:13.5px">${NEWS[0].t}</b></div>${ic('chev','s muted')}</button>`;
+ return b}
+
+/* 2 · Poster: Studio-Foto mit der Ansage für heute, große Zahlen, Checkliste */
+function homeF(){const u=st.user,{tb,wl,free,nb}=todayState(),ls=lastScore();
+ let head,cta;
+ if(tb){head=`Heute ${tb.time}<br>${tb.title}`;cta=`<button class="btn" style="width:auto" data-a="openBooking" data-v="${tb.id}">Termin ansehen</button>`}
+ else if(free.length){const s=free[0];head=`Heute noch frei:<br>${s.start} ${s.title}`;cta=`<button class="btn" style="width:auto" data-a="slot" data-v="${s.id}|${s.date}">Platz sichern</button><button class="btn ghost" style="width:auto;color:#fff;border-color:rgba(255,255,255,.3)" data-a="go" data-v="book-group">Andere Zeit</button>`}
+ else{head='Heute<br>Ruhetag';cta=`<button class="btn ghost" style="width:auto;color:#fff;border-color:rgba(255,255,255,.3)" data-a="go" data-v="book-group">Nächste Woche planen</button>`}
+ let b=`<div class="poster" style="background-image:url(../assets/img/studio-gym.jpg)"><div class="lbl" style="color:#d4d4d8">${homeSub()} · Hey ${u.first}</div><div class="disp" style="font-size:36px;margin-top:8px">${head}</div>${wl?`<div class="small" style="margin-top:8px;color:#fdba8c;font-weight:700">Warteliste ${wl.time} · Platz ${wl.wait}</div>`:''}<div class="row" style="gap:8px;margin-top:16px">${cta}</div></div>`;
+ b+=inactiveBlock()+`<div class="strip3"><button data-a="go" data-v="stats-score"><b>${ls.s}</b><span class="lbl">Score</span><small class="ok">${scoreDelta()}</small></button><button data-a="go" data-v="rewards"><b class="acc">${u.streak}</b><span class="lbl">Wo.-Streak</span><small class="muted">${u.weekDone}/3 Woche</small></button><button data-a="go" data-v="rewards"><b>${st.points.toLocaleString('de-DE')}</b><span class="lbl">Punkte</span><small class="muted">Level ${level().n}</small></button></div>`;
+ b+=recapBlock();
+ const t=todos();
+ if(t.length)b+=secT('Checkliste')+`<div class="grp">${t.map(x=>`<button class="gr" data-a="${x.a||'go'}" data-v="${x.v}"><span class="cbx"></span><span class="grow">${x.t}<small style="display:block;font:500 12px Inter;color:var(--muted)">${x.s}</small></span>${ic('chev','s muted')}</button>`).join('')}</div>`;
+ const up=upcoming().filter(x=>x.status==='confirmed'&&x.date!==TISO).slice(0,2);
+ b+=secT('Als Nächstes','Alle','mybookings')+`<div class="g2">${up.map(x=>`<button class="card" data-a="openBooking" data-v="${x.id}" style="text-align:left"><div class="lbl">${rel(x.date)}</div><div class="disp" style="font-size:30px;margin-top:4px">${x.time}</div><div class="small" style="font-weight:700;margin-top:4px">${x.title}</div><div class="muted small">${x.coach}</div></button>`).join('')}</div>`;
+ const n=NEWS[0];
+ b+=secT('Aus dem Studio','Alle','news')+`<button class="ncard" style="flex:none;width:100%" data-a="go" data-v="news|${n.id}"><div class="im" style="height:160px;background-image:url(../assets/img/${n.img})"></div><div class="tx"><div class="lbl">${n.tag} · ${n.date}</div><b style="font-size:15px">${n.t}</b></div></button>`;
+ return b}
+
+/* 3 · Coach-Briefing: der Coach sagt dir, was heute zählt */
+function homeG(){const u=st.user,{tb,wl,free,nb}=todayState(),ls=lastScore(),left=Math.max(0,3-u.weekDone),pr=st.bookings.find(b=>b.status==='proposed'),low=st.supps.find(s=>s.days<=7);
+ let msg,qr='';
+ if(tb){msg=`Wir sehen uns heute um <b>${tb.time}</b> beim ${tb.title}. Damit ist deine Woche ${left<=1?'geschafft':'fast geschafft'}!`;qr=`<button class="qrb" data-a="openBooking" data-v="${tb.id}">Termin ansehen</button>`}
+ else if(free.length&&left){const s=free[0];msg=`Starke Woche, schon <b>${u.weekDone} von 3</b> Einheiten! Für deinen ${u.streak+1}. Wochen-Streak fehlt noch ${left===1?'eine':left}. Heute um <b>${s.start}</b> ist bei ${s.coach} noch Platz.`;qr=`<button class="qrb pri" data-a="slot" data-v="${s.id}|${s.date}">${s.start} buchen</button><button class="qrb" data-a="go" data-v="book-group">Andere Zeit</button><button class="qrb" data-a="toast" data-v="Alles klar, bis bald!">Morgen reicht</button>`}
+ else{msg=`Diese Woche läuft. Gönn dir heute Erholung, dein nächster Termin ist ${nb?`<b>${rel(nb.date).toLowerCase()} um ${nb.time}</b>`:'noch offen'}.`}
+ let b=inactiveBlock()+`<div class="coach"><span class="cav" style="background-image:url(../assets/img/coach-marc-luca.jpg)"></span><div class="grow"><div class="cname">Marc-Luca <span class="muted">· dein Coach · 09:30</span></div><div class="bubble">${msg}${wl?`<div class="small acc" style="font-weight:700;margin-top:6px">Für ${wl.time} stehst du auf Platz ${wl.wait} der Warteliste.</div>`:''}</div>${qr?`<div class="qr">${qr}</div>`:''}${st.recapDone?'':`<div class="bubble" style="margin-top:8px">Und denk an deinen Wochenrecap bis Sonntag, dauert nur eine Minute.</div><div class="qr"><button class="qrb pri" data-a="go" data-v="recap">Recap ausfüllen · +30 P</button></div>`}</div></div>`;
+ b+=secT('Dein Briefing');
+ if(pr)b+=`<div class="card brief"><div class="lbl">Termin · ${pr.coach}</div><b>Neuer Vorschlag fürs Personal Training</b><p class="muted small">${dS(pr.date)}: <s>${pr.time}</s> → <b class="acc">${pr.prop}</b></p><div class="qr"><button class="qrb pri" data-a="accept" data-v="${pr.id}">Annehmen</button><button class="qrb" data-a="otherTime" data-v="${pr.id}">Andere Uhrzeit</button></div></div>`;
+ if(low)b+=`<div class="card brief"><div class="lbl">Supplements</div><b>${low.name} reicht noch ca. ${low.days} Tage</b><div class="bar" style="margin-top:10px"><i style="width:${low.days/low.of*100}%"></i></div><div class="qr"><button class="qrb pri" data-a="reorder" data-v="${low.pid}">Nachbestellen</button><button class="qrb" data-a="go" data-v="supps">Alle Supps</button></div></div>`;
+ if(!st.survey)b+=`<div class="card brief"><div class="lbl">Umfrage · Pflicht</div><b>Trainingszeiten 2027</b><p class="muted small">3 kurze Fragen. Hilft uns, den Kursplan zu bauen.</p><div class="qr"><button class="qrb pri" data-a="go" data-v="survey">Ausfüllen</button></div></div>`;
+ b+=`<button class="card brief" data-a="go" data-v="stats-score" style="text-align:left"><div class="lbl">Dein Fortschritt</div><div class="row" style="margin-top:6px"><div class="grow"><div class="row" style="gap:8px;align-items:baseline"><span class="disp" style="font-size:34px">${ls.s}</span><span class="small muted">MPT Score · <span class="ok" style="font-weight:800">${scoreDelta()}</span></span></div><div class="small muted" style="margin-top:2px">Körperfett <b style="color:var(--text)">${kfaDelta()} %</b> seit Juni</div></div>${spark(st.scores.map(s=>s.s))}</div></button>`;
+ const n=NEWS[0];
+ b+=`<button class="card brief" data-a="go" data-v="news|${n.id}" style="text-align:left"><div class="lbl">Aus dem Studio</div><b>${n.t}</b><p class="muted small">${n.x.slice(0,90)}…</p></button>`;
+ return b}
+
+
+/* ================= Home 4 · Studio ================= */
+function miniWeek(done,size=62,sw=6){const r=(size-sw)/2,c=2*Math.PI*r,h=size/2,gap=14,seg=c*(120-gap)/360;let s='';
+ for(let i=0;i<3;i++)s+=`<circle cx="${h}" cy="${h}" r="${r}" fill="none" style="stroke:${i<done?'var(--acc)':'var(--line)'}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${seg.toFixed(1)} ${c.toFixed(1)}" transform="rotate(${-90+i*120+gap/2} ${h} ${h})"/>`;
+ return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" style="flex:0 0 auto">${s}<text x="${h}" y="${h+5}" text-anchor="middle" style="fill:var(--text);font:800 15px Inter">${done}/3</text></svg>`}
+function openUnits(){const mon=addD(TODAY,-((TODAY.getDay()+6)%7)),rng=o=>[iso(addD(mon,o*7)),iso(addD(mon,o*7+6))],inW=(x,[a,b])=>x.date>=a&&x.date<=b;
+ const grp=x=>x.type==='group'&&x.status==='confirmed';
+ const open0=Math.max(0,3-st.user.weekDone-st.bookings.filter(x=>grp(x)&&inW(x,rng(0))&&diffD(x.date)>=0).length);
+ const open1=Math.max(0,3-st.bookings.filter(x=>grp(x)&&inW(x,rng(1))).length);
+ const t=[];
+ if(open0)t.push({i:'users',n:open0,t:open0===1?'Einheit offen':'Einheiten offen',s:'diese Woche',a:'bookDay',v:TISO,cta:'Buchen'});
+ if(open1)t.push({i:'users',n:open1,t:open1===1?'Einheit offen':'Einheiten offen',s:`nächste Woche · KW ${kw(addD(mon,7))}`,a:'bookDay',v:iso(addD(mon,7)),cta:'Buchen'});
+ if(!st.bookings.some(x=>x.type==='checkup'&&diffD(x.date)>=0))t.push({i:'pulse',n:1,t:'Checkup offen',s:'letzter am 26.10.',a:'go',v:'book-checkup',cta:'Anfragen'});
+ const pr=st.bookings.find(x=>x.status==='proposed');
+ if(pr)t.push({i:'user',n:1,t:'PT-Termin offen',s:`Vorschlag ${dS(pr.date)}, ${pr.prop}`,a:'openBooking',v:pr.id,cta:'Bestätigen'});
+ return t}
+function ptsRing(p,size=58,sw=5){const r=(size-sw)/2,c=2*Math.PI*r,h=size/2;return `<span class="ptr"><svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${h}" cy="${h}" r="${r}" fill="none" style="stroke:var(--line)" stroke-width="${sw}"/><circle cx="${h}" cy="${h}" r="${r}" fill="none" style="stroke:var(--acc)" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(c*p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${h} ${h})"/></svg>${ic('trophy')}</span>`}
+function homeH(){const u=st.user,ls=lastScore(),nb=nextConfirmed(),left=Math.max(0,3-u.weekDone);
+ let b='';
+ if(st.homeHero==='photo'){b+=nb?`<div class="poster ph" style="background-image:url(../assets/img/${nb.type==='checkup'?'trainer-bench':'studio-gym'}.jpg)"><div class="lbl" style="color:#d4d4d8">${homeSub()} · Hey ${u.first}</div><div class="lbl" style="color:var(--acc);margin-top:14px">Nächstes ${nb.type==='checkup'?'Checkup':'Training'}</div><div class="disp" style="font-size:38px;margin-top:6px">${rel(nb.date)} · ${nb.time}<br>${nb.title}</div><div class="small" style="color:#d4d4d8;margin-top:6px">mit Coach ${nb.coach}</div><div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="width:auto" data-a="openBooking" data-v="${nb.id}">Details</button><button class="btn dk" style="width:auto" data-a="askCancel" data-v="${nb.id}">Absagen</button></div></div>`
+   :`<div class="poster ph" style="background-image:url(../assets/img/studio-gym.jpg)"><div class="lbl" style="color:#d4d4d8">${homeSub()} · Hey ${u.first}</div><div class="disp" style="font-size:38px;margin-top:10px">Zeit für die<br>nächste Einheit</div><div class="row" style="gap:8px;margin-top:16px"><button class="btn" style="width:auto" data-a="go" data-v="book-group">${ic('plus','s')}Training buchen</button></div></div>`;
+  b+=inactiveBlock();}
+ else{b+=`<div class="hh"><small>Guten Morgen</small><h1>${u.first}</h1></div>`+inactiveBlock();
+ b+=nb?`<div class="nexthero"><div class="lbl">Nächstes ${nb.type==='checkup'?'Checkup':'Training'}</div><h4>${rel(nb.date)}, ${nb.time}</h4><div class="sub">${nb.title} · Coach ${nb.coach}</div><div class="row" style="gap:8px;margin-top:12px"><button class="btn sm" style="padding:8px 14px" data-a="openBooking" data-v="${nb.id}">Details</button><button class="btn sm dk" style="padding:8px 14px" data-a="askCancel" data-v="${nb.id}">Absagen</button></div></div>`
+  :`<div class="nexthero"><div class="lbl">Kein Training geplant</div><h4>Zeit für die nächste Einheit</h4><div class="sub">Kleingruppe, Personal Training oder Checkup</div><button class="btn sm" style="margin-top:12px;align-self:flex-start;padding:9px 14px" data-a="go" data-v="book-group">${ic('plus','s')}Training buchen</button></div>`;}
+ b+=`<div class="card ssh"><button data-a="go" data-v="stats-score">${ring(ls.s,58,5,'')}<b class="${ls.s>=st.scores[st.scores.length-2].s?'ok':'acc'}">${scoreDelta()}</b><span class="lbl">Score</span></button><button data-a="go" data-v="rewards">${miniWeek(u.weekDone,58,5)}<b>${ic('flame','s acc')}${u.streak} Wo.</b><span class="lbl">Streak</span></button><button data-a="go" data-v="rewards">${ptsRing((st.points-level().from)/(level().to-level().from))}<b>${st.points.toLocaleString('de-DE')}</b><span class="lbl">Punkte</span></button></div>`;
+ const sv=[{id:'survey',t:'Trainingszeiten 2027',s:'Pflicht · 3 Fragen · bis 06.12.',done:!!st.survey,pf:1},{id:'surveys',t:'Studio-Zufriedenheit Q3',s:'ausgefüllt am 12.10.',done:true}];
+ b+=`<div class="card" style="padding:4px 16px 6px"><div class="row" style="padding:12px 0 2px"><div class="lbl grow">Umfragen</div>${sv.some(x=>!x.done)?`<span class="pill solid">${sv.filter(x=>!x.done).length} offen</span>`:''}</div><div class="list">${sv.map(x=>x.done?`<div class="li" style="opacity:.55"><span class="chk ok">${ic('check','s')}</span><div class="grow">${x.t}<small>${x.id==='survey'?'ausgefüllt · nicht mehr änderbar':x.s}</small></div>${ic('lock','s muted')}</div>`:`<button class="li" data-a="go" data-v="${x.id}"><span class="ib hot" style="width:32px;height:32px;border-radius:10px">${ic('poll','s')}</span><div class="grow">${x.t}<small>${x.s}</small></div>${ic('chev','s muted')}</button>`).join('')}</div></div>`;
+ b+=`<button class="chal" data-a="go" data-v="challenge"><div class="lbl">Monats-Challenge · noch 5 Tage</div><div class="row" style="align-items:flex-start;margin-top:6px"><div class="grow chal-t">12 Einheiten im November</div><span class="chal-ic">${ic('trophy','l')}</span></div><div class="bar"><i style="width:${u.monthUnits/12*100}%"></i></div><div class="row small" style="margin-top:8px;font-weight:700"><span class="grow">${u.monthUnits}/12 Einheiten · Platz 4</span><span>+200 Punkte</span></div></button>`;
+ b+=`<button class="card" data-a="go" data-v="supps" style="padding:4px 16px 6px"><div class="row" style="padding:12px 0 2px"><div class="lbl grow">Meine Supplements</div>${ic('chev','s muted')}</div><div class="list">${st.supps.map(s=>`<div class="li"><span class="sdot ${s.days<=7?'low':''}"></span><div class="grow">${s.name}<small>${s.when}</small></div><span class="r" style="${s.days<=7?'color:var(--acc);font-weight:700':''}">${s.days<=7?'bald leer':`noch ${s.days} Tage`}</span></div>`).join('')}</div></button>`;
+ const o=openUnits();
+ if(o.length)b+=`<div class="hsec">Noch offen</div><div class="${o.length>1?'g2':''} opn">${o.map((x,i)=>`<button class="card otile" style="${o.length>1&&o.length%2&&i===o.length-1?'grid-column:span 2':''}" data-a="${x.a}" data-v="${x.v}"><div class="row"><span class="ib">${ic(x.i,'s')}</span><span class="on">${x.n}</span></div><b>${x.t}</b><small>${x.s}</small><span class="pill solid" style="margin-top:auto;align-self:flex-start">${x.cta}</span></button>`).join('')}</div>`;
+ const n=NEWS[0];
+ b+=`<button class="card" data-a="go" data-v="news|${n.id}"><div class="row"><div class="lbl grow">Studio News</div><span class="small acc" style="font-weight:700" data-a="go" data-v="news">Alle</span></div><b style="display:block;font-size:16px;margin-top:6px;letter-spacing:-.01em">${n.t}</b><div class="muted small" style="margin-top:2px">${n.date} · auch im WhatsApp-Kanal</div></button>`;
+ return b}
+
+S.home=()=>{const V={A:homeA,B:homeB,C:homeC,D:homeD,E:homeE,F:homeF,G:homeG,H:homeH};return{root:1,noLt:st.homeV==='F'||st.homeV==='H',sub:homeSub(),title:`Hey ${st.user.first}`,body:(V[st.homeV]||homeH)()}};
+
+const stTxt=b=>b.status==='confirmed'?'Bestätigt':b.status==='waitlist'?`Warteliste · ${b.wait}`:b.status==='requested'?'Angefragt':'Neuer Vorschlag';
+S.book=()=>{const up=upcoming();
+ let b=`<div class="types">${[['group','users','Kleingruppe','max. 6 Personen'],['pt','user','Personal','1:1 · 60 Min.'],['checkup','pulse','Checkup','30 Min.'],['kurse','cal','Kurse','Wochenübersicht']].map(([k,i,l,s])=>`<button class="type ${ui.bookType===k?'on':''}" data-a="bookType" data-v="${k}"><span class="ib">${ic(i,'s')}</span><b>${l}</b><small>${s}</small></button>`).join('')}</div>`;
+ b+=`<div class="sec-t" style="align-items:center"><h3>Deine Termine</h3><div class="seg"><button class="${ui.termView==='list'?'on':''}" data-a="termView" data-v="list">Liste</button><button class="${ui.termView==='cal'?'on':''}" data-a="termView" data-v="cal">Kalender</button></div></div>`;
+ b+=ui.termView==='cal'?termCal():`<div class="hscroll">${up.slice(0,6).map(x=>`<button class="mini ${x.status==='proposed'?'hot':''}" data-a="openBooking" data-v="${x.id}"><span class="lbl">${rel(x.date)}</span><b>${x.status==='proposed'?x.prop:x.time}</b><span class="t">${x.title}</span><span class="st ${x.status}">${stTxt(x)}</span></button>`).join('')}<button class="mini more" data-a="go" data-v="mybookings">${ic('chev')}<span class="t">Alle ${up.length}</span></button></div>`;
+ b+=`<button class="card row" style="padding:11px 14px" data-a="calSync"><span class="ib">${ic('cal','s')}</span><div class="grow"><b style="font-size:13.5px">In meinen Kalender übernehmen</b><div class="muted small">Apple-, Google- oder Outlook-Kalender</div></div>${ic('chev','s muted')}</button>`;
+ if(ui.bookType==='kurse'){b+=weekCourses();return{root:1,sub:`Kalenderwoche ${kw(wkMon())}`,title:'Buchen',body:b}}
+ if(ui.bookType==='group'){const d=parse(ui.day);
+  b+=secT('Kurs wählen')+`<div class="days">${Array.from({length:14},(_,i)=>{const x=addD(TODAY,i),ds=iso(x),closed=x.getDay()===6;return `<button class="day ${ui.day===ds?'on':''} ${dayHasMine(ds)?'mine':''} ${closed?'closed':''}" data-a="day" data-v="${ds}">${WD[x.getDay()]}<b>${x.getDate()}</b></button>`}).join('')}</div>`;
+  const sl=slotsFor(ui.day);
+  b+=`<div class="lbl" style="margin-top:4px">${WDL[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}</div>`;
+  if(!sl.length)b+=`<div class="empty">Samstags keine Kurse. Personal Training kannst du trotzdem anfragen.</div>`;
+  sl.forEach(s=>{const m=s.mine,conf=m&&m.status==='confirmed',wl=m&&m.status==='waitlist';
+   const meta=s.restricted?s.restricted:conf?`<span class="acc" style="font-weight:700">Du bist dabei${m.persons>1?` (${m.persons} Pers.)`:''}${m.sid?' · Serie':''}</span>`:wl?`<span class="acc" style="font-weight:700">Warteliste · Platz ${m.wait}</span>`:s.full?`Voll · ${s.wait} auf der Warteliste`:`${6-s.n} von 6 frei · ${s.coach}`;
+   const act=s.restricted?`<span class="sa lk">${ic('lock','s')}</span>`:conf?`<span class="sa ok">${ic('check','s')}</span>`:wl||s.full?`<span class="sa wl">${ic('clock','s')}</span>`:`<span class="sa">${ic('plus','s')}</span>`;
+   b+=`<button class="card slot ${conf||wl?'mine':''} ${s.restricted?'lock':''}" data-a="slot" data-v="${s.id}|${s.date}"><div class="tm">${s.start}<small>${s.end}</small></div><div><div class="nm">${s.title}</div><div class="meta">${meta}</div><div class="bar"><i style="width:${s.n/6*100}%;${s.full?'background:var(--muted)':''}"></i></div></div>${act}</button>`});
+  b+=`<div class="muted small" style="text-align:center;padding:4px 12px">Voll? Trag dich auf die Warteliste. Sagt jemand ab, rückst du automatisch nach.</div>`;
+ }else b+=secT('Termin anfragen')+ptForm(ui.bookType);
+ return{root:1,sub:`Kalenderwoche ${kw(ui.bookType==='group'?parse(ui.day):TODAY)}`,title:'Buchen',body:b}};
+
+/* Deine Termine als Monatskalender */
+function termCal(){const m=ui.calMonth||TISO.slice(0,7),[y,mo]=m.split('-').map(Number),first=new Date(y,mo-1,1),start=addD(first,-((first.getDay()+6)%7));
+ const sel=ui.calDay||(upcoming()[0]||{}).date||TISO;
+ const cells=Array.from({length:42},(_,i)=>{const d=addD(start,i),ds=iso(d),bk=st.bookings.filter(x=>x.date===ds),hs=st.history.filter(h=>h.date===ds&&h.ok);
+  return `<button class="cd ${d.getMonth()!==mo-1?'out':''} ${ds===TISO?'today':''} ${ds===sel?'on':''}" data-a="calDay" data-v="${ds}">${d.getDate()}<i>${bk.slice(0,2).map(x=>`<span class="${x.status==='confirmed'?'':'p'}"></span>`).join('')}${hs.length&&!bk.length?'<span class="p"></span>':''}</i></button>`});
+ const weeks=Math.ceil((((first.getDay()+6)%7)+new Date(y,mo,0).getDate())/7);
+ const sd=parse(sel),dayB=st.bookings.filter(x=>x.date===sel).sort((a,b)=>a.time.localeCompare(b.time)),dayH=st.history.filter(h=>h.date===sel);
+ return `<div class="cal"><div class="hd"><button class="rbtn" data-a="calMonth" data-v="-1" aria-label="Voriger Monat">${ic('back','s')}</button><b>${MON[mo-1]} ${y}</b><button class="rbtn" data-a="calMonth" data-v="1" aria-label="Nächster Monat">${ic('chev','s')}</button></div><div class="gr7">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(w=>`<div class="wd">${w}</div>`).join('')}${cells.slice(0,weeks*7).join('')}</div></div>`
+ +`<div class="lbl">${WDL[sd.getDay()]}, ${sd.getDate()}. ${MON[sd.getMonth()]}</div>`
+ +(dayB.length||dayH.length?`<div class="card" style="padding:2px 14px"><div class="list">${dayB.map(x=>bookingRow(x)).join('')}${dayH.map(historyRow).join('')}</div></div>`:`<div class="empty" style="padding:14px">Keine Termine an diesem Tag</div>`)}
+/* Kurse: Wochenübersicht */
+const wkMon=()=>addD(TODAY,-((TODAY.getDay()+6)%7)+7*ui.wk);
+function weekCourses(){const mon=wkMon(),sun=addD(mon,6),titles=['Alle',...new Set(COURSES.map(c=>c.title))];
+ let b=secT('Kurse dieser Woche')+`<div class="wknav"><button class="rbtn" data-a="wk" data-v="-1" ${ui.wk<=0?'disabled style="opacity:.3"':''} aria-label="Vorige Woche">${ic('back','s')}</button><b>KW ${kw(mon)} · ${mon.getDate()}.${mon.getMonth()+1}. – ${sun.getDate()}.${sun.getMonth()+1}.</b><button class="rbtn" data-a="wk" data-v="1" ${ui.wk>=3?'disabled style="opacity:.3"':''} aria-label="Nächste Woche">${ic('chev','s')}</button></div>`;
+ b+=`<div class="chips">${titles.map(t=>`<button class="chip ${ui.wkF===t?'on':''}" data-a="wkF" data-v="${t}">${t}</button>`).join('')}</div>`;
+ for(let i=0;i<7;i++){const d=addD(mon,i),ds=iso(d),past=diffD(ds)<0,sl=slotsFor(ds).filter(s=>ui.wkF==='Alle'||s.title===ui.wkF),own=st.bookings.filter(x=>x.date===ds&&x.type!=='group');
+  b+=`<div class="wkday ${past?'past':''}"><div class="lbl">${WDL[d.getDay()]}, ${d.getDate()}.${d.getMonth()+1}.${ds===TISO?'<span class="pill solid">Heute</span>':''}</div>`;
+  if(!sl.length&&!own.length)b+=`<div class="muted small" style="padding:2px 2px 4px">${d.getDay()===6?'Samstags keine Kurse':'Keine passenden Kurse'}</div>`;
+  const rows=[...sl.map(s=>({t:s.start,h:(()=>{const m=s.mine,conf=m&&m.status==='confirmed',wl=m&&m.status==='waitlist';const fr=s.restricted?ic('lock','s'):conf?'Dabei':wl?`WL ${m.wait}`:s.full?'Voll':`${6-s.n} frei`;
+    return `<button class="wkr ${conf||wl?'mine':''} ${s.full?'full':''} ${s.restricted?'lock':''}" ${past?'disabled':''} data-a="slot" data-v="${s.id}|${s.date}"><div class="tm">${s.start}<small>${s.end}</small></div><div><div class="nm">${s.title}</div><div class="mt">${s.coach}${s.restricted?' · Golf-Gruppe':` · ${s.n}/6`}</div></div><span class="fr">${fr}</span></button>`})()})),
+   ...own.map(x=>({t:x.time,h:`<button class="wkr mine" data-a="openBooking" data-v="${x.id}"><div class="tm">${x.status==='proposed'?x.prop:x.time}<small>${x.end}</small></div><div><div class="nm">${x.title}</div><div class="mt">${x.coach} · ${stTxt(x)}</div></div><span class="fr">${ic(x.type==='pt'?'user':'pulse','s')}</span></button>`}))].sort((a,b)=>a.t.localeCompare(b.t));
+  b+=rows.map(r=>r.h).join('')+`</div>`}
+ b+=`<button class="card row" style="padding:12px 14px" data-a="go" data-v="book-pt"><span class="ib">${ic('user','s')}</span><div class="grow"><b style="font-size:13.5px">Personal Training statt Kurs?</b><div class="muted small">1:1 mit deinem Coach, Uhrzeit frei wählbar</div></div>${ic('chev','s muted')}</button>`;
+ return b}
+function kw(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+const TIMES=['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00'];
+function ptForm(type){const pt=ui.pt,isPT=type==='pt';
+ let b=`<div class="card"><div class="row"><span class="ib">${ic(isPT?'user':'pulse','s')}</span><div class="grow"><b>${isPT?'Personal Training · 60 Min.':'Checkup · 30 Min.'}</b><div class="muted small">${isPT?'1:1 mit deinem Coach. Du schlägst eine Uhrzeit vor, dein Coach bestätigt oder schlägt eine andere vor.':'Messung, Planübersicht und Gelenk-Screen (Überkopfkniebeuge). Bitte nüchtern kommen.'}</div></div></div></div>`;
+ b+=`<div class="lbl">Coach</div><div class="chips">${COACHES.map(c=>`<button class="chip ${pt.coach===c?'on':''}" data-a="ptSet" data-v="coach|${c}">${c}</button>`).join('')}</div>`;
+ b+=`<div class="lbl">Tag</div><div class="days">${Array.from({length:14},(_,i)=>{const d=addD(TODAY,i+1),ds=iso(d);return `<button class="day ${pt.date===ds?'on':''} ${d.getDay()===0?'closed':''}" data-a="ptSet" data-v="date|${ds}">${WD[d.getDay()]}<b>${d.getDate()}</b></button>`}).join('')}</div>`;
+ if(pt.date){b+=`<div class="lbl">Wunsch-Uhrzeit</div><div style="display:flex;flex-wrap:wrap;gap:6px">${TIMES.map(t=>{const busy=(parse(pt.date).getDate()*3+parseInt(t)+(pt.coach==='Lukas'?1:0))%4===0;return `<button class="chip ${pt.time===t?'on':''}" ${busy?'disabled':''} data-a="ptSet" data-v="time|${t}">${t}</button>`}).join('')}</div><div class="muted small">Durchgestrichen = Coach schon belegt</div>`}
+ if(isPT)b+=`<div class="card row" style="padding:12px 14px"><span class="ib">${ic('users','s')}</span><div class="grow"><b style="font-size:13.5px">Personen</b><div class="muted small">${pt.persons>1?'Partnertraining zu zweit':'Nur du'}</div></div><div class="stepper"><button data-a="ptSet" data-v="persons|-1">${ic('minus','s')}</button><b>${pt.persons}</b><button data-a="ptSet" data-v="persons|1">${ic('plus','s')}</button></div></div>`;
+ b+=`<textarea class="field" rows="2" placeholder="Notiz an den Coach (optional)" data-in="pt.note">${esc(pt.note)}</textarea>`;
+ b+=`<button class="btn" ${pt.date&&pt.time?'':'disabled'} data-a="ptSend" data-v="${type}">${ic('clock','s')}Uhrzeit vorschlagen</button>`;
+ return b}
+
+S.mybookings=()=>{const up=upcoming();
+ let b=`<div class="lbl">Anstehend</div><div class="card" style="padding:2px 14px"><div class="list">${up.length?up.map(x=>bookingRow(x)).join(''):'<div class="li muted">Keine Termine</div>'}</div></div>`;
+ b+=`<div class="g3"><div class="card kpi" style="padding:12px"><div class="lbl">Nov.</div><div class="v">${st.user.monthUnits}</div></div><div class="card kpi" style="padding:12px"><div class="lbl">Gesamt</div><div class="v">${st.user.units}</div></div><div class="card kpi" style="padding:12px"><div class="lbl">Ø/Woche</div><div class="v">2,6</div></div></div>`;
+ b+=`<div class="lbl">Letzte Trainings</div><div class="card" style="padding:2px 14px"><div class="list">${st.history.map(historyRow).join('')}</div></div>`;
+ return{title:'Meine Termine',body:b}};
+
+/* Gelenk-Screen kompakt: Fußgelenk 2/3 · Hüfte 3/3 … antippen klappt Details auf */
+function jointList(c){return `<div class="card" style="padding:0 16px">${JOINTS.map((j,k)=>{const r=c.r[j.k],ok=r.reduce((a,x)=>a+x,0),key=c.id+':'+j.k,open=ui.joint===key;
+ return `<div style="${k?'border-top:1px solid var(--line)':''}"><button class="jt ${open?'open':''}" data-a="joint" data-v="${key}" aria-expanded="${open}"><span>${j.n}</span><span class="row" style="gap:10px"><span class="jdots">${r.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</span><b class="${ok===r.length?'ok':''}" style="min-width:28px;text-align:right">${ok}/${r.length}</b></span>${ic('chev','s muted')}</button>${open?`<div class="jd"><div class="why">${j.why}</div><div class="list">${j.items.map((t,i)=>`<div class="li"><span class="chk ${r[i]?'ok':''}">${ic(r[i]?'check':'alert','s')}</span><span class="grow">${t}</span><span class="r">${r[i]?'+1':'0'}</span></div>`).join('')}</div><p><b style="color:var(--text)">Coach:</b> ${c.notes[j.k]}</p></div>`:''}</div>`}).join('')}</div>`}
+const ckPrev=c=>CHECKUPS[CHECKUPS.indexOf(c)+1];
+function ckHead(c,size=84){const pts=ckPts(c),pv=ckPrev(c);return `<div class="card row" style="gap:14px">${ring(pts*10,size,8,'')}<div class="grow"><div class="lbl">Checkup ${c.date}</div><div style="font:800 16px Inter;margin-top:2px">Gelenk-Screen ${pts}/10</div><div class="muted small">Überkopfkniebeuge · ${pv?`vorher ${ckPts(pv)}/10`:'erster Checkup'}</div><div class="small muted" style="margin-top:4px">${JOINTS.map(j=>`${j.n.replace('gelenk','')} ${c.r[j.k].reduce((a,x)=>a+x,0)}/${c.r[j.k].length}`).join(' · ')}</div></div></div>`}
+const SCK=[['s','Gesamt','MPT Score',100],['t','Training','Training',10],['sl','Schlaf','Schlaf',10],['n','Ernährung','Ernährung',10],['e','Energie','Energie',10]];
+const BODYTIPS=BODY.dates.map(d=>d+'2026');
+S.stats=()=>{let b=`<div class="chips">${[['body','Körper'],['ex','Übungen'],['checkup','Checkup'],['score','MPT Score'],['hist','Historie']].map(([k,l])=>`<button class="chip ${ui.statTab===k?'on':''}" data-a="statTab" data-v="${k}">${l}</button>`).join('')}</div>`;
+ const t=ui.statTab;
+ if(t==='body'){const m=BODY[ui.metric],v=m.v,last=v[v.length-1],d=last-v[0],good=Math.sign(d)===m.good;
+  b+=`<div class="card"><div class="lbl">${m.l}</div><div class="row" style="align-items:baseline;gap:8px;margin-top:4px"><span class="big">${num(last)}</span><span class="disp" style="font-size:20px">${m.u}</span><span class="pill ${good?'':'grey'}" style="margin-left:auto">${d>0?'+':''}${num(d)} ${m.u} seit Juni</span></div><div style="margin-top:8px">${line(v,BODY.dates,{tips:BODYTIPS,unit:' '+m.u})}</div>${scrubHint()}</div>`;
+  b+=`<div class="g2">${['weight','lean','kfa','skin'].map(k=>{const x=BODY[k],l=x.v[x.v.length-1],dd=l-x.v[x.v.length-2];return `<button class="card kpi ${ui.metric===k?'sel':''}" data-a="metric" data-v="${k}"><div class="lbl">${x.l}</div><div class="v">${num(l)}<small> ${x.u}</small></div><div class="d ${Math.sign(dd)===x.good?'ok':'acc'}">${dd>0?'+':''}${num(dd)} ${x.u}</div></button>`}).join('')}</div>`;
+  b+=`<div class="card row" style="padding:12px 14px"><span class="ib">${ic('pulse','s')}</span><div class="grow"><b style="font-size:13.5px">Nächste Messung</b><div class="muted small">Fr 27.11., 08:00 beim Checkup</div></div></div><div class="muted small" style="text-align:center">Gemessen und eingetragen von deinem Coach</div>`}
+ if(t==='ex'){b+=`<button class="card row" style="padding:12px 14px" data-a="go" data-v="plan|p4"><span class="ib">${ic('cam','s')}</span><div class="grow"><b style="font-size:13.5px">Plan 4 · Kraftaufbau</b><div class="muted small">Vergleich mit Plan 3. Plan-Fotos werden am Planende per AI eingelesen.</div></div>${ic('chev','s muted')}</button>`;
+  b+=`<div class="card" style="padding:2px 14px"><div class="list">${EXERCISES.map(e=>{const c=e.v[3],p=e.v[2],better=e.lower?c<p:c>p,dd=e.u==='time'?Math.abs(c-p)+' s':num(Math.abs(c-p))+' '+e.u;return `<button class="li" data-a="go" data-v="exercise|${e.id}"><div class="grow">${e.n}<small>${e.p}</small></div><span class="r"><span style="color:var(--text);font-weight:700">${fmtEx(e,c)}</span><b class="${better?'ok':'acc'}">${e.lower?(better?'−':'+'):(better?'+':'−')}${dd}</b>${ic('chev','s')}</span></button>`}).join('')}</div></div>`;
+  b+=`<button class="card row" style="padding:12px 14px" data-a="statTab" data-v="hist"><span class="ib">${ic('book','s')}</span><div class="grow"><b style="font-size:13.5px">Alte Pläne ansehen</b><div class="muted small">Plan 1 bis 3 komplett, mit allen Übungen</div></div>${ic('chev','s muted')}</button><div class="muted small" style="text-align:center">Nur Ansicht. Werte trägt dein Coach ein.</div>`}
+ if(t==='checkup'){const c=CHECKUPS[0],pl=PLANS.find(p=>p.id===c.plan);
+  b+=ckHead(c)+`<div class="lbl">Gelenk-Screen · antippen für Details</div>`+jointList(c);
+  b+=`<button class="card" style="text-align:left" data-a="go" data-v="plan|${pl.id}"><div class="row"><div class="lbl grow">Planübersicht</div>${ic('chev','s muted')}</div><b style="display:block;margin-top:4px">${pl.n} · ${pl.t}</b><div class="muted small">${pl.from} bis ${pl.to} · ${pl.week}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${pl.focus.map(f=>`<span class="pill grey">${f}</span>`).join('')}</div></button>`;
+  b+=`<div class="card" style="background:var(--soft);border-color:transparent"><div class="lbl acc">Notizen vom Coach</div><p style="font-size:13.5px;margin-top:6px">${c.coachNote}</p></div>`;
+  b+=`<button class="card row" data-a="statTab" data-v="hist" style="padding:12px 14px"><span class="ib">${ic('book','s')}</span><div class="grow"><b style="font-size:13.5px">Frühere Checkups</b><div class="muted small">${CHECKUPS.length-1} weitere, mit Screen, Messung und Notizen</div></div>${ic('chev','s muted')}</button>`;
+  b+=`<button class="card row" data-a="openBooking" data-v="b5" style="padding:12px 14px"><span class="ib">${ic('cal','s')}</span><div class="grow"><b style="font-size:13.5px">Nächster Checkup</b><div class="muted small">Fr 27.11., 08:00 mit Marc-Luca</div></div>${ic('chev','s muted')}</button>`}
+ if(t==='score'){const ls=lastScore(),fs=st.scores[0],k=ui.scoreK,cur=SCK.find(x=>x[0]===k);
+  b+=`<div class="card" style="display:flex;gap:16px;align-items:center">${ring(ls.s,118,10)}<div class="subsc grow">${SCK.slice(1).map(([kk,l])=>`<div>${l}<span class="bar"><i style="width:${ls[kk]*10}%"></i></span><b>${ls[kk]}</b></div>`).join('')}</div></div>`;
+  b+=`<div class="lbl">Einzeln ansehen · seit KW ${fs.kw}</div><div class="trend">${SCK.map(([kk,l,,mx])=>{const d=ls[kk]-fs[kk],cl=d>0?'up':d<0?'dn':'eq';return `<button class="${k===kk?'on':''}" data-a="scoreK" data-v="${kk}" ${kk==='s'?'style="grid-column:span 2"':''}><span class="lbl">${l}</span><span class="v">${ls[kk]}<small class="${cl}">${d>0?'↑ +'+d:d<0?'↓ '+d:'→ gleich'}</small></span><span class="muted small">${d>0?'besser geworden':d<0?'schlechter geworden':'gleich geblieben'}</span></button>`}).join('')}</div>`;
+  b+=`<div class="card"><div class="lbl" style="margin-bottom:10px">Verlauf · ${cur[2]}${cur[3]===10?' (von 10)':' (von 100)'}</div>${line(st.scores.map(s=>s[k]),st.scores.map(s=>'KW'+s.kw),{vals:true,tips:st.scores.map(s=>'Kalenderwoche '+s.kw)})}${scrubHint()}</div>`;
+  const up=SCK.slice(1).filter(([kk])=>ls[kk]>fs[kk]).map(x=>x[1]),eq=SCK.slice(1).filter(([kk])=>ls[kk]===fs[kk]).map(x=>x[1]),dn=SCK.slice(1).filter(([kk])=>ls[kk]<fs[kk]).map(x=>x[1]);
+  b+=`<div class="card"><div class="lbl">Kurz gesagt</div><p class="small" style="margin-top:6px">${up.length?`<b class="up">${up.join(', ')}</b> ${up.length>1?'sind':'ist'} besser geworden. `:''}${eq.length?`<b>${eq.join(', ')}</b> ${eq.length>1?'sind':'ist'} gleich geblieben. `:''}${dn.length?`<b class="dn">${dn.join(', ')}</b> ${dn.length>1?'sind':'ist'} schlechter geworden.`:''}</p></div>`;
+  b+=`<div class="card"><div class="lbl">So entsteht dein Score</div><p class="small" style="margin-top:6px">Aus deinem Wochenrecap: Schlaf, Energie, Zufriedenheit mit dem Essen und wie gut du dein Training selbst fandest. Dazu kommt, wie viele Einheiten du geschafft hast. Alles zusammen ergibt 0 bis 100.</p>${st.recapDone?'':`<button class="btn sm" style="margin-top:12px" data-a="go" data-v="recap">Recap KW 48 ausfüllen</button>`}</div>`}
+ if(t==='hist'){
+  b+=`<div class="lbl">Checkups</div><div class="card" style="padding:2px 14px"><div class="list">${CHECKUPS.map(c=>{const d=parse(c.iso),pv=ckPrev(c),dd=pv?ckPts(c)-ckPts(pv):null;return `<button class="li hcard" data-a="go" data-v="checkup|${c.id}"><span class="dt">${d.getDate()}<small>${MON[d.getMonth()].slice(0,3)}</small></span><div>Gelenk-Screen ${ckPts(c)}/10${dd?` <span class="up" style="font-size:12px">+${dd}</span>`:''}<small>KFA ${num(BODY.kfa.v[c.mi])} % · ${num(BODY.weight.v[c.mi])} kg · ${c.coach}</small></div>${ic('chev','s muted')}</button>`}).join('')}</div></div>`;
+  b+=`<div class="lbl">Trainingspläne</div><div class="card" style="padding:2px 14px"><div class="list">${PLANS.map((p,i)=>`<button class="li" data-a="go" data-v="plan|${p.id}"><span class="ib">${ic(i?'book':'flame','s')}</span><div class="grow">${p.n} · ${p.t}<small>${p.from} bis ${p.to}${i?'':' · aktuell'}</small></div>${i?'':'<span class="pill solid" style="margin-right:4px">Aktiv</span>'}${ic('chev','s muted')}</button>`).join('')}</div></div>`;
+  b+=`<div class="muted small" style="text-align:center">Alles, was dein Coach beim Checkup und im Plan festhält</div>`}
+ return{root:1,sub:t==='checkup'?'Letzter Checkup 26.10.':t==='score'?'Wöchentlich nach dem Recap':t==='hist'?'Checkups und Pläne seit Juni':'Letzte Messung 26.10.',title:'Statistik',body:b}};
+
+/* Ein vergangener Checkup: Screen, Messungen, Notizen, Plan */
+S.checkup=id=>{const c=CHECKUPS.find(x=>x.id===id),pv=ckPrev(c),pl=PLANS.find(p=>p.id===c.plan);
+ let b=ckHead(c)+`<div class="lbl">Gelenk-Screen · antippen für Details</div>`+jointList(c);
+ b+=`<div class="card"><div class="lbl" style="margin-bottom:10px">Messung${pv?` · Veränderung seit ${pv.date.slice(0,6)}`:''}</div><div class="mtab">${['weight','lean','kfa','skin'].map(k=>{const x=BODY[k],v=x.v[c.mi],o=pv?x.v[pv.mi]:null,d=o===null?null:v-o;return `<span>${x.l}</span><span>${num(v)} ${x.u}</span><span class="${d===null?'eq':Math.sign(d)===x.good?'up':d===0?'eq':'dn'}">${d===null?'–':(d>0?'+':'')+num(d)}</span>`}).join('')}</div></div>`;
+ b+=`<div class="card" style="background:var(--soft);border-color:transparent"><div class="lbl acc">Notizen vom Coach</div><p style="font-size:13.5px;margin-top:6px">${c.coachNote}</p></div>`;
+ b+=`<button class="card row" data-a="go" data-v="plan|${pl.id}" style="padding:12px 14px"><span class="ib">${ic('book','s')}</span><div class="grow"><div class="lbl">Danach gestartet</div><b style="font-size:13.5px">${pl.n} · ${pl.t}</b></div>${ic('chev','s muted')}</button>`;
+ return{title:'Checkup '+c.date.slice(0,6),body:b}};
+
+/* Ein (alter) Trainingsplan komplett */
+S.plan=id=>{const p=PLANS.find(x=>x.id===id),cur=p.id===PLANS[0].id,c=CHECKUPS.find(x=>x.plan===p.id);
+ let b=`<div class="card"><div class="row"><div class="lbl grow">${p.from} bis ${p.to}</div>${cur?'<span class="pill solid">Aktiv</span>':'<span class="pill grey">abgeschlossen</span>'}</div><div class="disp" style="font-size:26px;margin-top:6px">${p.n} · ${p.t}</div><div class="muted small" style="margin-top:4px">${p.week} · Coach Marc-Luca</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${p.focus.map(f=>`<span class="pill grey">${f}</span>`).join('')}</div></div>`;
+ b+=`<div class="lbl">Warm-up</div><div class="card" style="padding:2px 14px"><div class="list">${p.warm.map(w=>`<div class="li" style="font-weight:500;font-size:13.5px">${w}</div>`).join('')}</div></div>`;
+ b+=`<div class="lbl">Hauptteil</div><div class="card" style="padding:2px 14px">${EXERCISES.map(e=>{const s=SETS[e.id][p.i],v=fmtEx(e,e.v[p.i]);return `<div class="pex"><span style="font:700 13.5px Inter">${e.n}</span><b>${s.endsWith('×')?s:s+' ·'} ${v}</b><small>${e.p}</small></div>`}).join('')}</div>`;
+ if(c)b+=`<button class="card row" data-a="go" data-v="checkup|${c.id}" style="padding:12px 14px"><span class="ib">${ic('pulse','s')}</span><div class="grow"><div class="lbl">Grundlage</div><b style="font-size:13.5px">Checkup ${c.date} · ${ckPts(c)}/10</b></div>${ic('chev','s muted')}</button>`;
+ b+=`<div class="muted small" style="text-align:center">${cur?'Werte vom aktuellen Stand':'Werte vom Ende des Plans'} · eingetragen von deinem Coach</div>`;
+ return{title:p.n,body:b}};
+
+S.exercise=id=>{const e=EXERCISES.find(x=>x.id===id);const c=e.v[3];
+ let b=`<div class="card"><div class="lbl">${e.p} · Plan 4</div><div class="row" style="align-items:baseline;gap:8px;margin-top:4px"><span class="big">${e.u==='time'?mmss(c):num(c)}</span><span class="disp" style="font-size:20px">${e.u==='time'?'min':e.u}</span></div></div>`;
+ b+=`<div class="card"><div class="lbl" style="margin-bottom:10px">Pläne im Vergleich</div>${line(e.v,e.v.map((_,i)=>'Plan '+(i+1)),{vals:true,fmt:v=>e.u==='time'?mmss(v):num(v),unit:e.u==='time'?' min':' '+e.u,tips:e.v.map((_,i)=>`Plan ${i+1} · ${['Jun–Jul','Aug–Sep','Sep–Okt','seit 26.10.'][i]}`)})}${scrubHint()}</div>`;
+ b+=`<div class="card" style="padding:2px 14px"><div class="list">${e.v.map((v,i)=>`<div class="li"><div class="grow">Plan ${i+1}<small>${['Jun–Jul','Aug–Sep','Sep–Okt','seit 26.10.'][i]}</small></div><span class="r" style="color:var(--text);font-weight:700">${fmtEx(e,v)}</span></div>`).join('')}</div></div>`;
+ b+=`<div class="muted small" style="text-align:center">${e.lower?'Weniger Zeit ist besser. ':''}Eingetragen von deinem Coach</div>`;
+ return{title:e.n,body:b}};
+
+S.recap=()=>{const r=ui.rc,steps=['Schlaf','Energie','Ernährung','Training','Notiz'];
+ const sc=(k,lo,hi)=>`<div class="scale">${SCALE.map(n=>`<button class="${r[k]===n?'on':''}" data-a="rc" data-v="${k}|${n}">${n}</button>`).join('')}</div><div class="scale-l"><span>${lo}</span><span>${hi}</span></div>`;
+ let b=`<div class="bar"><i style="width:${(r.step+1)/5*100}%"></i></div><div class="lbl">Schritt ${r.step+1} von 5 · ${steps[r.step]}</div>`;let ok=false;
+ if(r.step===0){b+=`<div class="card"><div class="lbl" style="display:flex;gap:6px;align-items:center">${ic('moon','s acc')}Schlaf</div>${['Bist du innerhalb von 5 bis 10 Minuten eingeschlafen?','Hast du durchgeschlafen?','Bist du morgens ohne Wecker erholt aufgewacht?'].map((q,i)=>`<div class="yn"><span>${q}</span><span class="t"><button class="${r.yn[i]===true?'on':''}" data-a="yn" data-v="${i}|1">Ja</button><button class="${r.yn[i]===false?'on':''}" data-a="yn" data-v="${i}|0">Nein</button></span></div>`).join('')}<div style="font:700 13px Inter;margin-top:12px">Wie bewertest du deinen Schlaf insgesamt? (1–10)</div>${sc('sq','sehr schlecht','sehr gut')}</div>`;ok=r.yn.every(x=>x!==null)&&r.sq}
+ if(r.step===1){b+=`<div class="card"><div class="lbl" style="display:flex;gap:6px;align-items:center">${ic('bolt','s acc')}Energielevel</div><div style="font:700 15px Inter;margin-top:8px">Wie war deine Energie über den Tag?</div>${sc('en','platt','voller Energie')}</div>`;ok=r.en}
+ if(r.step===2){b+=`<div class="card"><div class="lbl" style="display:flex;gap:6px;align-items:center">${ic('leaf','s acc')}Ernährung</div><div style="font:700 15px Inter;margin-top:8px">Wie zufrieden bist du mit deinem Essverhalten?</div>${sc('fo','gar nicht','sehr')}</div>`;ok=r.fo}
+ if(r.step===3){b+=`<div class="card"><div class="lbl" style="display:flex;gap:6px;align-items:center">${ic('flame','s acc')}Training</div><div style="font:700 15px Inter;margin-top:8px">Wie gut fandest du dein Training diese Woche?</div>${sc('tr','schwach','stark')}</div>`;ok=r.tr}
+ if(r.step===4){b+=`<div class="card"><div class="lbl">Notiz an deinen Coach</div><textarea class="field" rows="5" style="margin-top:10px" placeholder="Was war los? Stress, Verletzung, Erfolge …" data-in="rc.note">${esc(r.note)}</textarea></div>`;ok=true}
+ b+=`<div class="muted small">Die Skala hat keine 7. Entscheide dich bewusst für besser oder schlechter.</div>`;
+ b+=`<div class="g2" style="margin-top:auto">${r.step?`<button class="btn ghost" data-a="rcStep" data-v="-1">Zurück</button>`:'<span></span>'}<button class="btn" ${ok?'':'disabled'} data-a="rcStep" data-v="1">${r.step===4?'Abschicken':'Weiter: '+steps[r.step+1]}</button></div>`;
+ return{title:'Wochenrecap',body:b}};
+S.recapDone=()=>{const ls=lastScore(),pv=st.scores[st.scores.length-2];
+ return{title:'Danke!',body:`<div class="card" style="text-align:center;padding:24px 14px"><div class="lbl">MPT Score KW ${ls.kw}</div><div style="display:flex;justify-content:center;margin:14px 0">${ring(ls.s,150,12)}</div><div style="font:800 16px Inter">${ls.s>=pv.s?'+':''}${ls.s-pv.s} zur Vorwoche</div><div class="pill solid" style="margin-top:12px">+30 Punkte</div></div><div class="card subsc">${[['Training',ls.t],['Schlaf',ls.sl],['Ernährung',ls.n],['Energie',ls.e]].map(([l,v])=>`<div>${l}<span class="bar"><i style="width:${v*10}%"></i></span><b>${v}</b></div>`).join('')}</div>${ui.gate?'<button class="btn" data-a="gateNext">Weiter</button>':'<button class="btn" data-a="tab" data-v="home">Zurück zu Home</button>'}`}};
+
+
+/* ---------- Mehr: drei Hero-Ideen ---------- */
+function moreHero(){const u=st.user,L=level(),h=st.moreHero||'2';
+ if(h==='2')return `<button class="card lvh" data-a="go" data-v="rewards"><div class="row"><span class="av" style="width:54px;height:54px;font-size:18px">${u.ini}</span><div class="grow"><b style="font-size:17px;letter-spacing:-.01em">${u.name}</b><div class="muted small">Mitglied seit ${u.since}</div></div><span class="pill solid">Level ${L.n}</span></div><div class="row" style="margin-top:18px;align-items:baseline"><span class="lvn">${L.name}</span><span class="grow"></span><span class="small muted">${L.to-st.points} P bis ${L.next}</span></div><div class="bar" style="height:8px;margin-top:8px"><i style="width:${(st.points-L.from)/(L.to-L.from)*100}%"></i></div><div class="stats3" style="margin-top:16px"><div><b>${u.units}</b><span class="lbl">Einheiten</span></div><div><b class="acc">${u.streak}</b><span class="lbl">Wo.-Streak</span></div><div><b>${st.points.toLocaleString('de-DE')}</b><span class="lbl">Punkte</span></div></div></button>`;
+ if(h==='3')return `<div class="card coachh"><button class="row" style="width:100%;text-align:left" data-a="go" data-v="profile"><span class="av" style="width:30px;height:30px;font-size:11px">${u.ini}</span><span class="grow small" style="font-weight:700">${u.name}</span><span class="small muted">Profil</span>${ic('chev','s muted')}</button><div class="hr"></div><div class="row"><span class="cimg" style="background-image:url(../assets/img/coach-marc-luca.jpg)"></span><div class="grow"><div class="lbl">Dein Coach</div><b style="display:block;font-size:19px;letter-spacing:-.02em;margin-top:2px">${u.coach}</b><div class="muted small">Plan 4 · Kraftaufbau · Woche 5 von 6</div></div></div><div class="bar" style="margin-top:14px"><i style="width:83%"></i></div><div class="row small muted" style="margin-top:6px"><span class="grow">Planende 06.12.</span><span>Checkup Fr 27.11.</span></div><div class="g2" style="margin-top:14px"><button class="btn sm" style="width:100%" data-a="toast" data-v="Öffnet den WhatsApp-Chat mit ${u.coach}">${ic('chat','s')}Nachricht</button><button class="btn sm ghost" style="width:100%" data-a="go" data-v="stats-checkup">${ic('pulse','s')}Mein Plan</button></div></div>`;
+ return `<button class="mcard" data-a="go" data-v="profile"><div class="row"><span class="mlogo">M<span>P</span>T</span><span class="grow"></span><span class="lbl" style="color:#bdbab4">Mitgliedskarte</span></div><div class="mname">${u.name}</div><div class="msub">${u.contract}</div><div class="row mfoot"><div><span class="lbl">Seit</span><b>${u.since}</b></div><div><span class="lbl">Nr.</span><b>MPT-0482</b></div><div><span class="lbl">Coach</span><b>${u.coach}</b></div><span class="grow"></span><span class="mqr" data-a="toast" data-v="Check-in-Code für den Empfang geöffnet">${ic('qr')}</span></div></button>`}
+/* ---------- Mehr: drei Varianten ---------- */
+function moreItems(){const low=st.supps.filter(s=>s.days<=7).length,openS=!st.survey;return{
+ training:[['rewards','trophy','Belohnungen',`${st.points.toLocaleString('de-DE')} P`],['challenge','target','Challenges & Bestenliste','Platz 4'],['supps','pill','Meine Supps',low?'1 bald leer':'',low],['mybookings','cal','Meine Termine',String(upcoming().length)]],
+ studio:[['shop','bag','Shop','Anfragen'],['nutrition','leaf','Ernährung',`${ARTICLES.length} Artikel`],['foodlog','book','Ernährungstagebuch','bald'],['news','mega','Studio News',''],['wa','chat','WhatsApp-Kanal',''],['videos','play','Video-Bibliothek','bald']],
+ mit:[['surveys','poll','Umfragen',openS?'1 offen':'erledigt',openS]],
+ konto:[['profile','gear','Einstellungen & Push',''],['call','phone','Kontakt zum Studio',''],['logout','out','Abmelden','']]}}
+function grRow([v,i,t,s,hot],tone){const a=v==='wa'?['toast','Öffnet den MPT WhatsApp-Kanal']:v==='call'?['toast','Ruft +49 176 45982476 an']:v==='logout'?['logout','']:['go',v];
+ return `<button class="gr" data-a="${a[0]}" data-v="${a[1]}"><span class="sq ${tone||''}">${ic(i,'s')}</span><span class="grow">${t}</span>${s?`<span class="val ${hot?'acc':''}">${s}</span>`:''}${v==='logout'?'':ic('chev','s muted')}</button>`}
+const grp=(rows,tone)=>`<div class="grp">${rows.map(r=>grRow(r,tone)).join('')}</div>`;
+const profileRow=()=>{const u=st.user;return `<button class="card row" data-a="go" data-v="profile"><span class="av" style="width:56px;height:56px;font-size:18px">${u.ini}</span><div class="grow"><b style="font-size:16px">${u.name}</b><div class="muted small">${u.contract}</div></div>${ic('chev','s muted')}</button>`};
+
+/* A · Gruppierte Liste wie in den iOS-Einstellungen */
+function moreA(){const m=moreItems();
+ return moreHero()+`<div class="gl">Mein Training</div>`+grp(m.training,'o')+`<div class="gl">Studio</div>`+grp(m.studio)+`<div class="gl">Mitmachen</div>`+grp(m.mit,'o')+`<div class="gl">Konto</div>`+grp(m.konto)}
+
+/* B · Profil oben, „Für dich" als Karussell, dann eine Liste */
+function moreB(){const m=moreItems(),u=st.user,L=level();
+ const f=[];if(!st.survey)f.push({i:'poll',t:'Umfrage: Trainingszeiten 2027',s:'Pflicht · offen',v:'survey',hot:1});
+ st.supps.filter(s=>s.days<=7).forEach(s=>f.push({i:'pill',t:`${s.name.split(' ')[0]} bald leer`,s:'Nachbestellen',v:'supps'}));
+ f.push({i:'target',t:'Challenge: Platz 4',s:`${u.monthUnits}/12 Einheiten`,v:'challenge'},{i:'leaf',t:ARTICLES[0].t,s:'Neu bei Ernährung',v:'article|a1'});
+ return moreHero()
+ +secT('Für dich')+`<div class="hscroll">${f.map(x=>`<button class="fcard ${x.hot?'hot':''}" data-a="go" data-v="${x.v}"><span class="ib">${ic(x.i,'s')}</span><b>${x.t}</b><small>${x.s}</small></button>`).join('')}</div>`
+ +`<div class="gl">Alles</div>`+grp([...m.training,...m.studio,...m.mit])+`<div class="gl">Konto</div>`+grp(m.konto)}
+
+/* C · Magazin: Bildkarten für Inhalte, Liste für Funktionen */
+function moreC(){const m=moreItems();
+ return moreHero()+`<div class="mag"><button class="w" data-a="go" data-v="shop" style="background-image:url(../assets/img/giftcard.jpg)"><span class="pill solid" style="align-self:flex-start;margin-bottom:8px">Anfragen statt zahlen</span><b>Shop</b><small>Protein, Supplements, Equipment</small></button><button data-a="go" data-v="nutrition" style="background-image:url(../assets/img/trainer-bench.jpg)"><b>Ernährung</b><small>${ARTICLES.length} Artikel</small></button><button data-a="go" data-v="news" style="background-image:url(../assets/img/golf-simulator.jpg)"><b>News</b><small>${NEWS.length} Beiträge</small></button></div>`
+ +`<div class="gl">Mein Training</div>`+grp([...m.training,...m.mit],'o')+`<div class="gl">Mehr</div>`+grp([m.studio[3],m.studio[4],...m.konto])}
+
+
+/* D · wie B, aber „Für dich" als 2x2-Raster statt Karussell */
+function moreD(){const m=moreItems(),u=st.user,L=level();
+ const f=[];if(!st.survey)f.push({i:'poll',t:'Umfrage: Trainingszeiten 2027',s:'Pflicht · offen',v:'survey',hot:1});
+ st.supps.filter(s=>s.days<=7).forEach(s=>f.push({i:'pill',t:`${s.name.split(' ')[0]} bald leer`,s:'Nachbestellen',v:'supps'}));
+ f.push({i:'target',t:'Challenge: Platz 4',s:`${u.monthUnits}/12 Einheiten`,v:'challenge'},{i:'leaf',t:ARTICLES[0].t,s:'Neu bei Ernährung',v:'article|a1'},{i:'trophy',t:'Belohnungen',s:`${st.points.toLocaleString('de-DE')} Punkte`,v:'rewards'});
+ return moreHero()
+ +secT('Für dich')+`<div class="g2">${f.slice(0,4).map(x=>`<button class="fcard ${x.hot?'hot':''}" style="flex:none;min-height:118px" data-a="go" data-v="${x.v}"><span class="ib">${ic(x.i,'s')}</span><b>${x.t}</b><small>${x.s}</small></button>`).join('')}</div>`
+ +`<div class="gl">Alles</div>`+grp([...m.training,...m.studio,...m.mit])+`<div class="gl">Konto</div>`+grp(m.konto)}
+
+S.more=()=>({root:1,sub:'Alles rund um MPT',title:'Mehr',body:(st.moreV==='B'?moreB:st.moreV==='C'?moreC:st.moreV==='D'?moreD:moreA)()});
+
+S.profile=()=>{const u=st.user;
+ let b=`<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0"><span class="av xl">${u.ini}</span><div class="disp" style="font-size:26px">${u.name}</div><span class="pill">Level ${level().n} · ${level().name}</span></div>`;
+ b+=`<div class="card" style="padding:2px 14px"><div class="list">${[['E-Mail',u.mail],['Telefon',u.phone],['Geburtstag',u.birth],['Mitglied seit',u.since],['Vertrag',u.contract],['Coach',u.coach],['Ziel',u.goal]].map(([k,v])=>`<div class="li"><div class="grow"><small style="margin:0 0 2px">${k}</small>${v}</div></div>`).join('')}</div></div>`;
+ b+=`<div class="lbl">Aktivität</div><div class="card" style="padding:2px 14px"><div class="list"><div class="li">Letztes Training<span class="r ${st.inactive?'acc':''}">${st.inactive?'vor 12 Tagen':'gestern'}</span></div><div class="li">Einheiten gesamt<span class="r">${u.units}</span></div><div class="li">Ø pro Woche (8 Wochen)<span class="r">2,6</span></div><div class="li">Wochen-Streak<span class="r">${u.streak}</span></div></div></div>`;
+ b+=`<div class="lbl">Push-Benachrichtigungen</div><div class="card" style="padding:2px 14px"><div class="list">${[['training','Trainingserinnerung'],['booking','Buchungen & Warteliste'],['streak','Streak & Punkte'],['measure','Messung steht an'],['supps','Supplements bald leer'],['news','Studio News']].map(([k,l])=>`<div class="li">${l}<span class="r"><button class="sw ${st.push[k]?'on':''}" data-a="pushT" data-v="${k}" aria-label="${l}"></button></span></div>`).join('')}</div></div>`;
+ b+=`<div class="lbl">Darstellung</div><div class="seg"><button class="${st.theme==='dark'?'on':''}" data-a="theme" data-v="dark">Dunkel</button><button class="${st.theme==='light'?'on':''}" data-a="theme" data-v="light">Hell</button></div>`;
+ b+=`<button class="btn danger" data-a="logout">${ic('out','s')}Abmelden</button>`;
+ return{title:'Profil',body:b}};
+
+S.notifs=()=>{const f=ui.notifTab;const list=st.notifs.filter(n=>f==='all'||n.k===f);
+ let b=`<div class="seg"><button class="${f==='all'?'on':''}" data-a="notifTab" data-v="all">Alle</button><button class="${f==='news'?'on':''}" data-a="notifTab" data-v="news">MPT News</button><button class="${f==='me'?'on':''}" data-a="notifTab" data-v="me">Für mich</button></div>`;
+ b+=`<div class="card" style="padding:2px 14px"><div class="list">${list.map(n=>`<button class="li" style="align-items:flex-start" data-a="notif" data-v="${n.id}"><span class="ib">${ic(n.i,'s')}</span><div class="grow">${n.t}<small style="line-height:1.4">${n.x}</small><small style="margin-top:4px">${n.k==='news'?'MPT News':'Für dich'} · ${n.at}</small></div>${n.read?'':'<span style="width:9px;height:9px;border-radius:50%;background:var(--acc);margin-top:6px;flex:0 0 auto"></span>'}</button>`).join('')||'<div class="li muted">Nichts Neues</div>'}</div></div>`;
+ return{title:'Neuigkeiten',extra:unread()?`<button class="btn sm ghost" data-a="readAll">Alle gelesen</button>`:'',body:b}};
+
+S.supps=()=>{let b=`<div class="card" style="background:var(--soft);border-color:transparent"><div class="row"><span class="ib" style="background:var(--acc);color:var(--on)">${ic('pill','s')}</span><div class="grow small">Von <b>Marc-Luca</b> nach dem Checkup am 26.10. empfohlen. Ohne Mengenangaben: Die Einnahme besprecht ihr im Studio.</div></div></div>`;
+ st.supps.forEach(s=>{const low=s.days<=7;b+=`<div class="card"><div class="row"><div class="grow"><b style="font-size:15px">${s.name}</b><div class="muted small">${s.when}</div></div>${low?'<span class="pill solid">bald leer</span>':`<span class="pill grey">${s.days} Tage</span>`}</div><div class="bar" style="margin-top:12px"><i style="width:${Math.min(100,s.days/s.of*100)}%;${low?'':'background:var(--ok)'}"></i></div><div class="row" style="margin-top:10px"><span class="muted small grow">Reicht noch ca. ${s.days} Tage</span>${s.pid?`<button class="btn sm ${low?'':'ghost'}" data-a="reorder" data-v="${s.pid}">Nachbestellen</button>`:'<span class="muted small">beim Coach</span>'}</div></div>`});
+ b+=`<div class="card" style="border-style:dashed"><div class="lbl">Kommt bald</div><b style="display:block;margin-top:4px">Supplement-Protokoll</b><div class="muted small" style="margin-top:4px">Bewegungsanalyse und Messung beim Checkup, dazu ein paar Fragen zu Schlaf, Energie und Frühstück. Daraus bekommst du eine Empfehlung ohne Mengenangabe.</div></div>`;
+ return{title:'Meine Supps',body:b}};
+
+S.shop=()=>{const cats=['Alle','Protein','Supplements','Equipment'];
+ let b=`<div class="card row" style="padding:12px 14px"><span class="ib">${ic('info','s')}</span><div class="grow small">Hier wird nichts bezahlt: Du schickst eine Anfrage, abholen und bezahlen kannst du im Studio (bar, EC, PayPal).</div></div>`;
+ b+=`<div class="chips">${cats.map(c=>`<button class="chip ${ui.shopCat===c?'on':''}" data-a="shopCat" data-v="${c}">${c}</button>`).join('')}</div>`;
+ PRODUCTS.filter(p=>ui.shopCat==='Alle'||p.cat===ui.shopCat).forEach(p=>{const v=ui.variant[p.id]||(p.variants||[])[0];
+  b+=`<div class="card prod"><div class="pimg">${ic(p.cat==='Equipment'?'target':p.cat==='Protein'?'bolt':'pill','l')}</div><div><div class="row" style="gap:6px;align-items:flex-start"><b class="grow" style="font-size:14px">${p.name}</b>${p.badge?`<span class="pill">${p.badge}</span>`:''}</div><div class="muted small">${p.unit}</div>${p.variants?`<div class="chips" style="margin-top:8px">${p.variants.map(x=>`<button class="chip ${x===v?'on':''}" style="padding:4px 9px;font-size:11px" data-a="variant" data-v="${p.id}|${x}">${x}</button>`).join('')}</div>`:''}<div class="row" style="margin-top:10px"><span class="price grow">${eur(p.price)}</span><button class="btn sm" data-a="addCart" data-v="${p.id}">${ic('plus','s')}In den Warenkorb</button></div></div></div>`});
+ b+=`<div class="lbl" style="margin-top:6px">Meine Anfragen</div><div class="card" style="padding:2px 14px"><div class="list">${st.requests.map(r=>`<div class="li"><div class="grow">${r.items.map(i=>`${i[1]}× ${i[0]}`).join(', ')}<small>${r.date} · ${eur(r.items.reduce((a,i)=>a+i[1]*i[2],0))}</small></div><span class="r"><span class="pill ${r.status==='Abgeholt'?'grey':''}">${r.status}</span></span></div>`).join('')}</div></div>`;
+ const n=cartCount();
+ return{title:'Shop',extra:`<button class="rbtn" data-a="openCart" aria-label="Warenkorb">${ic('cart','s')}${n?`<span class="cnt">${n}</span>`:''}</button>`,body:b}};
+
+S.rewards=()=>{const L=level(),pct=(st.points-L.from)/(L.to-L.from)*100;
+ let b=`<div class="card"><div class="lbl">Deine Punkte</div><div class="big" style="margin-top:4px">${st.points.toLocaleString('de-DE')}</div><div class="row small" style="margin-top:10px"><span class="grow"><b>Level ${L.n} · ${L.name}</b></span><span class="muted">${L.to-st.points} bis ${L.next}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>`;
+ b+=`<button class="card row" data-a="go" data-v="challenge"><span class="ib">${ic('target','s')}</span><div class="grow"><div class="lbl">Challenge November</div><b style="font-size:14px">12 Einheiten im Monat</b><div class="bar" style="margin-top:8px"><i style="width:${st.user.monthUnits/12*100}%"></i></div><div class="muted small" style="margin-top:4px">${st.user.monthUnits}/12 · Platz 4 · noch 5 Tage</div></div>${ic('chev','s muted')}</button>`;
+ b+=`<div class="lbl">Badges</div><div class="card"><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px 6px">${BADGES.map((x,i)=>`<button class="bdg ${x.got?'got':''}" data-a="badge" data-v="${i}"><span class="hx">${ic(x.i)}</span>${x.n}</button>`).join('')}</div></div>`;
+ b+=`<div class="lbl">So sammelst du Punkte</div><div class="card" style="padding:2px 14px"><div class="list">${[['Einheit (bis 3× pro Woche)','+10'],['Wochen-Streak gehalten','+25'],['Wochenrecap ausgefüllt','+30'],['50. Einheit','+250'],['Challenge geschafft','+100 bis 200']].map(([a,p])=>`<div class="li">${a}<span class="r acc" style="font-weight:800">${p}</span></div>`).join('')}</div></div>`;
+ return{title:'Belohnungen',body:b}};
+
+S.challenge=()=>{let b=`<div class="card" style="background:var(--acc);color:#0a0a0b;border:0"><div class="lbl" style="color:rgba(10,10,11,.6)">Läuft · bis 30.11.</div><div class="disp" style="font-size:30px;margin-top:4px">12 Einheiten<br>im November</div><div class="row" style="margin-top:10px;font:700 13px Inter"><span class="grow">Du: ${st.user.monthUnits}/12</span><span>+200 Punkte</span></div><div class="bar" style="margin-top:6px;background:rgba(10,10,11,.2)"><i style="width:${st.user.monthUnits/12*100}%;background:#0a0a0b"></i></div></div>`;
+ b+=`<div class="lbl">Bestenliste</div><div class="card" style="padding:4px 14px">${RANKING.map((r,i)=>`<div class="rank ${r[2]?'me':''}"><span class="n">${i+1}</span><span class="a">${r[0].split(' ').map(x=>x[0]).join('')}</span><span>${r[2]?'Du':r[0]}</span><span style="font:800 14px Inter">${r[1]}</span></div>`).join('')}</div>`;
+ b+=`<div class="card"><div class="lbl">Ab 1. Dezember</div><b style="display:block;font-size:15px;margin-top:4px">Ruderduell 2.000 m</b><div class="muted small" style="margin-top:4px">Beste Zeit zählt, eingetragen vom Coach. Wer sich verbessert, bekommt +150 Punkte.</div><button class="btn ${st.challengeJoin?'ghost':''} sm" style="margin-top:12px" data-a="joinCh">${st.challengeJoin?ic('check','s')+'Angemeldet':'Mitmachen'}</button></div>`;
+ return{title:'Challenges',body:b}};
+
+S.nutrition=()=>({title:'Ernährung',body:`<div class="card" style="border-style:dashed"><div class="row"><span class="ib">${ic('book','s')}</span><div class="grow"><div class="lbl">Kommt bald</div><b style="font-size:14.5px">Ernährungstagebuch</b></div><span class="pill">Bald</span></div><div class="muted small" style="margin-top:8px">Mahlzeiten kurz festhalten, dein Coach sieht mit und gibt Tipps. Fließt später in deinen MPT Score ein.</div></div>`+`<div class="chips"><span class="chip on">Alle</span><span class="chip">Wissen</span><span class="chip">Tipps</span></div>`+ARTICLES.map(a=>`<button class="card" data-a="go" data-v="article|${a.id}" style="padding:0;overflow:hidden">${a.img?`<div style="height:120px;background:url(../assets/img/${a.img}) center/cover"></div>`:''}<div style="padding:12px 14px"><div class="lbl">${a.tag} · ${a.min} Min. Lesezeit</div><b style="display:block;font-size:15px;margin-top:3px">${a.t}</b></div></button>`).join('')});
+S.article=id=>{const a=ARTICLES.find(x=>x.id===id);return{title:a.tag,body:`${a.img?`<div style="height:170px;border-radius:18px;background:url(../assets/img/${a.img}) center/cover;flex:0 0 auto"></div>`:''}<div class="prose"><div class="lbl">${a.min} Min. Lesezeit · MPT Team</div><div class="disp" style="font-size:28px;margin-top:6px">${a.t}</div>${a.x.map(p=>`<p>${p}</p>`).join('')}</div>`}};
+S.news=id=>{if(id){const n=NEWS.find(x=>x.id===id);return{title:'News',body:`${n.img?`<div style="height:170px;border-radius:18px;background:url(../assets/img/${n.img}) center/cover;flex:0 0 auto"></div>`:''}<div class="prose"><div class="lbl">${n.tag} · ${n.date}</div><div class="disp" style="font-size:28px;margin-top:6px">${n.t}</div><p>${n.x}</p></div>`}}
+ return{title:'Studio News',body:`<button class="card row" data-a="toast" data-v="Öffnet den MPT WhatsApp-Kanal" style="background:#128c4a;color:#fff;border:0"><span class="ib" style="background:rgba(255,255,255,.18);color:#fff">${ic('chat','s')}</span><div class="grow"><b>WhatsApp-Kanal</b><div class="small" style="opacity:.85">Alle News auch direkt aufs Handy</div></div>${ic('chev','s')}</button>`+NEWS.map(n=>`<button class="card row" data-a="go" data-v="news|${n.id}"><span class="ib">${ic('mega','s')}</span><div class="grow"><div class="lbl">${n.tag} · ${n.date}</div><b style="font-size:14px;display:block;margin-top:2px">${n.t}</b></div>${ic('chev','s muted')}</button>`).join('')}};
+
+S.surveys=()=>{let b='';
+ if(!st.survey)b+=`<button class="card" data-a="go" data-v="survey" style="border-color:var(--acc)"><div class="row"><span class="pill solid">Pflicht</span><span class="muted small">bis 06.12.</span></div><b style="display:block;font-size:16px;margin-top:8px">Trainingszeiten 2027</b><div class="muted small">3 Fragen · ca. 1 Minute</div></button>`;
+ b+=`<div class="lbl" style="margin-top:6px">Erledigt</div>`;
+ if(st.survey)b+=`<div class="card"><div class="row"><b class="grow">Trainingszeiten 2027</b><span class="pill grey">${ic('lock','s')}nicht änderbar</span></div><div class="muted small" style="margin-top:6px">Zeiten: ${st.survey.times.join(', ')}<br>Neu: ${st.survey.neu}${st.survey.text?`<br>Notiz: ${esc(st.survey.text)}`:''}</div></div>`;
+ b+=`<div class="card"><div class="row"><b class="grow">Studio-Zufriedenheit Q3</b><span class="pill grey">${ic('lock','s')}12.10.</span></div><div class="muted small" style="margin-top:4px">Danke für dein Feedback!</div></div>`;
+ return{title:'Umfragen',body:b}};
+S.survey=()=>{const s=ui.sv;const gateNote=false?`<div class="card row" style="background:var(--soft);border-color:transparent"><span class="ib hot">${ic('poll','s')}</span><div class="grow small"><b>Pflicht-Umfrage</b><br>Bitte kurz ausfüllen, danach geht es direkt weiter.</div></div>`:'';const T=['Früh (6–9 Uhr)','Vormittag','Mittag','Nachmittag','Abend (17–20 Uhr)','Spät (ab 20 Uhr)'],N=['Golf-Athletik','Lauf-Gruppe','Mobility-Workshop','Ernährungs-Workshop','Nichts Neues'];
+ if(st.survey)return{title:'Umfrage',body:`<div class="empty">Schon ausgefüllt. Antworten sind nicht mehr änderbar.</div>`};
+ let b=gateNote+`<div class="card"><div class="lbl">Frage 1 · Mehrfachauswahl</div><b style="display:block;margin:4px 0 10px">Wann trainierst du am liebsten?</b><div style="display:flex;flex-wrap:wrap;gap:6px">${T.map(t=>`<button class="chip ${s.times.includes(t)?'on':''}" data-a="svT" data-v="${t}">${t}</button>`).join('')}</div></div>`;
+ b+=`<div class="card"><div class="lbl">Frage 2</div><b style="display:block;margin:4px 0 10px">Bock auf was Neues?</b><div style="display:flex;flex-wrap:wrap;gap:6px">${N.map(t=>`<button class="chip ${s.neu===t?'on':''}" data-a="svN" data-v="${t}">${t}</button>`).join('')}</div></div>`;
+ b+=`<div class="card"><div class="lbl">Frage 3 · optional</div><b style="display:block;margin:4px 0 10px">Was möchtest du uns noch sagen?</b><textarea class="field" rows="3" data-in="sv.text">${esc(s.text)}</textarea></div>`;
+ b+=`<button class="btn" ${s.times.length&&s.neu?'':'disabled'} data-a="svConfirm">Absenden</button><div class="muted small" style="text-align:center">Nach dem Absenden kannst du nichts mehr ändern.</div>`;
+ return{title:'Umfrage',body:b}};
+S.foodlog=()=>({title:'Ernährungstagebuch',body:`<div class="card" style="border-style:dashed;text-align:center;padding:22px"><span class="ib" style="margin:0 auto">${ic('book','s')}</span><b style="display:block;margin-top:10px">Kommt bald</b><div class="muted small" style="margin-top:4px">Mahlzeiten mit Foto oder in ein paar Worten festhalten. Dein Coach sieht mit und gibt dir Tipps. Später fließt das Tagebuch in deinen MPT Score ein.</div></div><div class="card" style="opacity:.55"><div class="lbl">Vorschau · heute</div><div class="list" style="margin-top:4px">${[['Frühstück','Skyr mit Beeren und Haferflocken'],['Mittag','Hähnchen, Reis, Brokkoli'],['Snack','Shake nach dem Training']].map(([a,b])=>`<div class="li" style="font-size:13px"><div class="grow">${a}<small>${b}</small></div>${ic('check','s muted')}</div>`).join('')}</div></div><button class="btn ghost" data-a="toast" data-v="Wir sagen dir Bescheid, sobald es losgeht">${ic('bell','s')}Benachrichtigen, wenn es da ist</button>`});
+S.videos=()=>({title:'Video-Bibliothek',body:`<div class="card" style="border-style:dashed;text-align:center;padding:22px"><span class="ib" style="margin:0 auto">${ic('play','s')}</span><b style="display:block;margin-top:10px">Kommt bald</b><div class="muted small">Jede Übung in höchstens 1 Minute technisch erklärt.</div></div><div class="g2">${['Kniebeuge','Kreuzheben','Plank','Rudern'].map((n,i)=>`<div class="card" style="padding:0;overflow:hidden;opacity:.6"><div style="height:90px;background:url(../assets/img/${['studio-gym','trainer-bench','group','studio-bikes'][i]}.jpg) center/cover;display:grid;place-items:center;color:#fff">${ic('play','l')}</div><div style="padding:8px 10px;font:700 12px Inter">${n}<div class="muted" style="font-weight:500">0:45</div></div></div>`).join('')}</div>`});
+
+/* =================== Sheets =================== */
+const SH={};
+SH.slot=({c,d})=>{const s=slotsFor(d).find(x=>x.id===c),dt=parse(d),o=ui.so;
+ let h=`<div class="lbl">${WDL[dt.getDay()]}, ${dt.getDate()}. ${MON[dt.getMonth()]}</div><h2>${s.title}<br><span class="acc">${s.start}–${s.end}</span></h2><div class="row small muted">${ic('user','s')}${s.coach} · Kleingruppe, max. 6 Personen</div>`;
+ h+=`<div class="card"><div class="row small"><b class="grow">${s.full?'Ausgebucht':`${6-s.n} Plätze frei`}</b><span class="muted">${s.n}/6</span></div><div class="bar" style="margin-top:8px"><i style="width:${s.n/6*100}%"></i></div></div>`;
+ if(s.restricted)return h+`<div class="card row"><span class="ib">${ic('lock','s')}</span><div class="grow small">${s.restricted}. Frag deinen Coach, wenn du mitmachen möchtest.</div></div><button class="btn ghost" data-a="closeSheet">Schließen</button>`;
+ if(s.full)return h+`<div class="card"><b>Warteliste</b><div class="muted small" style="margin-top:4px">${s.wait} Personen vor dir. Sagt jemand ab oder gibt das Team einen Platz frei, rückst du automatisch nach und bekommst eine Push-Nachricht.</div></div><button class="btn" data-a="joinWait">${ic('clock','s')}Auf die Warteliste (Platz ${s.wait+1})</button>`;
+ const free=6-s.n;
+ h+=`<div class="card row"><span class="ib">${ic('users','s')}</span><div class="grow"><b style="font-size:14px">Personen</b><div class="muted small">${o.persons>1?`Du + ${o.persons-1} Begleitung`:'Nur du'}</div></div><div class="stepper"><button data-a="soP" data-v="-1">${ic('minus','s')}</button><b>${o.persons}</b><button data-a="soP" data-v="1" ${o.persons>=Math.min(3,free)?'disabled style="opacity:.3"':''}>${ic('plus','s')}</button></div></div>`;
+ h+=`<div class="card"><div class="row"><span class="ib">${ic('repeat','s')}</span><div class="grow"><b style="font-size:14px">Serienbuchung</b><div class="muted small">Jeden ${WDL[dt.getDay()]} um ${s.start}</div></div><button class="sw ${o.series?'on':''}" data-a="soS"></button></div>${o.series?`<div class="chips" style="margin-top:12px">${[4,8,12].map(w=>`<button class="chip ${o.weeks===w?'on':''}" data-a="soW" data-v="${w}">${w} Wochen</button>`).join('')}</div>`:''}</div>`;
+ h+=`<button class="btn" data-a="bookSlot">Verbindlich buchen${o.series?` · ${o.weeks} Termine`:''}</button><div class="muted small" style="text-align:center">Kostenlos absagen bis 12 Stunden vorher</div>`;
+ return h};
+SH.booking=({id})=>{const b=st.bookings.find(x=>x.id===id);if(!b)return '<div class="empty">Termin nicht mehr vorhanden</div>';const dt=parse(b.date);
+ let h=`<div class="row">${statusPill(b)}<span class="muted small">${typeName[b.type]}</span></div><h2>${b.title}<br><span class="acc">${rel(b.date)}, ${b.status==='proposed'?b.prop:b.time}</span></h2><div class="muted small">${WDL[dt.getDay()]}, ${dt.getDate()}. ${MON[dt.getMonth()]} · mit ${b.coach}${b.persons>1?` · ${b.persons} Personen`:''}${b.sid?' · Serie':''}</div>`;
+ if(b.status==='proposed')return h+`<div class="card"><div class="row small"><span class="grow muted">Deine Anfrage</span><s>${b.time}</s></div><div class="row" style="margin-top:6px"><span class="grow"><b>Vorschlag von ${b.coach}</b></span><b class="acc" style="font-size:18px">${b.prop}</b></div></div><button class="btn" data-a="accept" data-v="${b.id}">${ic('check','s')}Vorschlag annehmen</button><button class="btn ghost" data-a="otherTime" data-v="${b.id}">Andere Uhrzeit vorschlagen</button>`;
+ if(b.status==='requested')return h+`<div class="card small muted">Wartet auf Bestätigung von ${b.coach}. Du bekommst eine Push-Nachricht.</div><button class="btn danger" data-a="cancel" data-v="${b.id}">Anfrage zurückziehen</button>`;
+ if(b.status==='waitlist')return h+`<div class="card small"><b>Platz ${b.wait} auf der Warteliste</b><div class="muted" style="margin-top:4px">Wird ein Platz frei, rückst du automatisch nach.</div></div><button class="btn danger" data-a="cancel" data-v="${b.id}">Von der Warteliste nehmen</button>`;
+ const s=b.type==='group'?slotsFor(b.date).find(x=>x.start===b.time):null,mins=(+b.end.slice(0,2)*60+ +b.end.slice(3))-(+b.time.slice(0,2)*60+ +b.time.slice(3));
+ h+=`<div class="card" style="padding:2px 14px"><div class="list">${[['clock','Zeit',`${b.time}–${b.end} Uhr · ${mins} Min.`],['user','Coach',b.coach],['home','Ort',STUDIO],s?['users','Teilnehmer',`${s.n} von 6 Plätzen belegt`]:null,b.sid?['repeat','Serie',`jeden ${WDL[dt.getDay()]} um ${b.time}`]:null,b.note?['chat','Deine Notiz',esc(b.note)]:null].filter(Boolean).map(([i,k,v])=>`<div class="li" style="font-weight:500;font-size:13px"><span class="ib" style="width:30px;height:30px;border-radius:9px">${ic(i,'s')}</span><div class="grow"><small style="margin:0 0 1px">${k}</small><span style="color:var(--text);font-weight:600">${v}</span></div></div>`).join('')}</div></div>`;
+ if(b.type==='checkup')h+=`<div class="card small"><b>Was passiert beim Checkup?</b><div class="muted" style="margin-top:4px">Messung (Gewicht, Lean Mass, Körperfett, Hautfalten), Planübersicht und Gelenk-Screen mit Überkopfkniebeuge. Bitte nüchtern kommen.</div></div>`;
+ if(b.type==='group')h+=`<div class="card small"><b>Bitte mitbringen</b><div class="muted" style="margin-top:4px">Sportkleidung, saubere Hallenschuhe, Handtuch und etwas zu trinken.</div></div>`;
+ return h+`<button class="btn ghost" data-a="icsOne" data-v="${b.id}">${ic('cal','s')}Zum Kalender hinzufügen</button>`+(b.sid?`<button class="btn danger" data-a="askCancel" data-v="${b.id}">Nur diesen Termin absagen</button><button class="btn danger" style="border:0" data-a="askCancel" data-v="${b.id}|series">Ganze Serie beenden</button>`:`<button class="btn danger" data-a="askCancel" data-v="${b.id}">Termin absagen</button>`)+`<div class="muted small" style="text-align:center">Kostenlos bis 12 Stunden vorher</div>`};
+/* Absagen: eigenes Bestätigungsfenster (nicht dasselbe wie „Details") */
+SH.cancel=({id,series})=>{const b=st.bookings.find(x=>x.id===id);if(!b)return '<div class="empty">Termin nicht mehr vorhanden</div>';const late=diffD(b.date)<=0,n=series?st.bookings.filter(x=>x.sid===b.sid&&x.date>=b.date).length:1;
+ return `<div class="lbl acc">${series?'Serie beenden':'Absagen'}</div><h2>${series?`${n} Termine<br>wirklich absagen?`:'Termin wirklich<br>absagen?'}</h2>
+ <div class="card row"><span class="ib">${ic(b.type==='group'?'users':b.type==='pt'?'user':'pulse','s')}</span><div class="grow"><b style="font-size:14px">${b.title}</b><div class="muted small">${series?`ab ${dS(b.date)}, jeden ${WDL[parse(b.date).getDay()]} ${b.time}`:`${WDL[parse(b.date).getDay()]}, ${dS(b.date).slice(3)} · ${b.time} · ${b.coach}`}</div></div></div>
+ ${late?`<div class="card row" style="border-color:var(--acc)"><span class="ib hot">${ic('alert','s')}</span><div class="grow small">Weniger als 12 Stunden vorher: Die Einheit wird trotzdem gezählt.</div></div>`:`<div class="muted small">Kostenlos, weil mehr als 12 Stunden vorher. ${b.type==='group'?'Dein Platz geht an die Warteliste.':`${b.coach} bekommt eine Nachricht.`}</div>`}
+ <button class="btn" data-a="reschedule" data-v="${b.id}">${ic('repeat','s')}Lieber verschieben</button>
+ <button class="btn danger" data-a="${series?'cancelSeries':'cancel'}" data-v="${b.id}">Ja, ${series?'Serie beenden':'absagen'}</button>
+ <button class="btn ghost" data-a="closeSheet">Termin behalten</button>`};
+/* In den eigenen Kalender übernehmen */
+SH.calSync=()=>{const n=upcoming().filter(b=>b.status==='confirmed').length;
+ return `<h2>In deinen<br>Kalender</h2><div class="muted small">Deine MPT-Termine im Apple-, Google- oder Outlook-Kalender, mit Erinnerung 2 Stunden vorher.</div>
+ <div class="card"><div class="row"><span class="ib">${ic('repeat','s')}</span><div class="grow"><b style="font-size:14px">Kalender abonnieren</b><div class="muted small">Neue, verschobene und abgesagte Termine werden automatisch aktualisiert.</div></div><button class="sw ${st.calAbo?'on':''}" data-a="calAbo" aria-label="Kalender abonnieren"></button></div></div>
+ <button class="btn ghost" data-a="icsAll">${ic('cal','s')}Einmalig exportieren · ${n} Termine (.ics)</button>
+ <div class="muted small" style="text-align:center">Einzelne Termine kannst du auch direkt im Termin hinzufügen.</div>`};
+const STUDIO='MPT Studio · Lahnstraße 23, 35463 Fernwald';
+function dlIcs(list,name){const t=s=>s.replace(/[-:]/g,''),dt=(d,h)=>`${t(d)}T${t(h)}00`;
+ const ev=list.map(b=>['BEGIN:VEVENT',`UID:${b.id}@mpt-app`,`DTSTAMP:${t(TISO)}T000000Z`,`DTSTART;TZID=Europe/Berlin:${dt(b.date,b.status==='proposed'?b.prop:b.time)}`,`DTEND;TZID=Europe/Berlin:${dt(b.date,b.end)}`,`SUMMARY:MPT · ${b.title}`,`DESCRIPTION:mit Coach ${b.coach}`,`LOCATION:${STUDIO.replace(/,/g,'\\,')}`,'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:MPT Training','END:VALARM','END:VEVENT'].join('\r\n'));
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MPT//App-Demo//DE','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+SH.cart=()=>{if(!st.cart.length)return `<h2>Warenkorb</h2><div class="empty">Noch leer</div><button class="btn ghost" data-a="closeSheet">Weiter stöbern</button>`;
+ const sum=st.cart.reduce((a,c)=>a+c.qty*P(c.pid).price,0);
+ return `<h2>Warenkorb</h2><div class="card" style="padding:2px 14px"><div class="list">${st.cart.map((c,i)=>`<div class="li"><div class="grow">${P(c.pid).name}<small>${c.v?c.v+' · ':''}${eur(P(c.pid).price)}</small></div><div class="stepper"><button data-a="cq" data-v="${i}|-1">${ic('minus','s')}</button><b>${c.qty}</b><button data-a="cq" data-v="${i}|1">${ic('plus','s')}</button></div></div>`).join('')}</div></div><div class="row" style="font:800 16px Inter"><span class="grow">Summe</span>${eur(sum)}</div><div class="card small muted">Kein Bezahlen in der App. Das Team meldet sich, abholen und bezahlen kannst du im Studio (bar, EC, PayPal).</div><button class="btn" data-a="sendReq">Anfrage senden</button>`};
+SH.svConfirm=()=>`<h2>Wirklich absenden?</h2><div class="muted small">Deine Antworten kannst du danach nicht mehr ändern.</div><button class="btn" data-a="svSend">Ja, absenden</button><button class="btn ghost" data-a="closeSheet">Nochmal prüfen</button>`;
+SH.badge=({i})=>{const x=BADGES[i];return `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:10px 0"><span class="bdg ${x.got?'got':''}"><span class="hx" style="width:90px;height:90px">${ic(x.i,'l')}</span></span><h2>${x.n}</h2><div class="muted small">${x.d}</div><span class="pill ${x.got?'':'grey'}">${x.got?'Freigeschaltet':'Noch gesperrt'}</span></div><button class="btn ghost" data-a="closeSheet">Schließen</button>`};
+
+/* =================== Navigation =================== */
+const cur=()=>ui.stack[ui.stack.length-1];
+function go(v){const [s,p]=v.split('|');
+ if(s==='stats-checkup'||s==='stats-score'||s==='stats-body'||s==='stats-ex'||s==='stats-hist'){ui.statTab=s.slice(6);return tab('stats')}
+ if(s==='book-group'||s==='book-pt'||s==='book-checkup'||s==='book-kurse'){ui.bookType=s.slice(5);return tab('book')}
+ if(s==='proposal'){return openSheet('booking',{id:'b6'})}
+ ui.stack.push({s,p});ui.sheet=null;render(true)}
+function tab(t){ui.tab=t;ui.stack=[{s:t}];ui.sheet=null;render(true)}
+function openSheet(t,p={}){ui.sheet={t,p};renderSheet()}
+function closeSheet(){ui.sheet=null;renderSheet()}
+let lastKey='';
+const GATE=['recap','recapDone'];
+const gateNeeded=()=>st.loggedIn&&st.homeV==='H'&&!st.recapDone;
+function render(reset){const app=$('#app');for(const k in CH)delete CH[k];scrubEl=null;app.parentElement.dataset.theme=st.theme;
+ if(!st.loggedIn){app.innerHTML=statusBar()+loginView();renderSheet();return}
+ if(gateNeeded()&&!GATE.includes(cur().s)){ui.gate=true;ui.sheet=null;ui.stack=[{s:'recap'}];reset=true}
+ if(ui.gate&&!GATE.includes(cur().s))ui.gate=false;
+ const c=cur();let scr=S[c.s](c.p);
+ if(ui.gate){scr={...scr,root:false,gate:true,sub:'Pflicht · fällig für KW 48'}}
+ const key=c.s+'|'+(c.p||'');
+ const vb=$('#vb'),top=(!reset&&vb&&key===lastKey)?vb.scrollTop:0;lastKey=key;
+ app.innerHTML=statusBar()+`<div class="vbody ${reset?'fadein':''}" id="vb">${scr.noLt?'':largeTitle(scr)}${scr.body}</div>`+navBar(scr)+(scr.gate?'':tabbar());
+ $('#vb').scrollTop=top;app.classList.toggle('scrolled',top>40);renderSheet();syncGuide()}
+function syncGuide(){document.querySelectorAll('[data-a=mhero]').forEach(b=>b.classList.toggle('on',(st.moreHero||'2')===b.dataset.v));document.querySelectorAll('[data-a=hhero]').forEach(b=>b.classList.toggle('on',(st.homeHero||'card')===b.dataset.v));document.querySelectorAll('[data-a=layout]').forEach(b=>{const [k,v]=b.dataset.v.split('|');b.classList.toggle('on',st[k+'V']===v)})}
+document.addEventListener('scroll',e=>{if(e.target.id==='vb')$('#app').classList.toggle('scrolled',e.target.scrollTop>40)},true);
+function renderSheet(){const o=$('#sheet');if(!ui.sheet){o.className='';o.innerHTML='';return}
+ const wasOpen=o.classList.contains('open')&&o.dataset.k===ui.sheet.t;o.className='open';o.dataset.k=ui.sheet.t;
+ const sc=wasOpen?o.querySelector('.panel').scrollTop:0;
+ o.innerHTML=`<div class="scrim" data-a="closeSheet" style="${wasOpen?'animation:none':''}"></div><div class="panel" style="${wasOpen?'animation:none':''}"><div class="grabzone"><div class="grab"></div></div>${SH[ui.sheet.t](ui.sheet.p)}</div>`;o.querySelector('.panel').scrollTop=sc}
+let tt;function toast(m){const t=$('#toast');t.innerHTML=`<div>${ic('check','s')}${m}</div>`;clearTimeout(tt);tt=setTimeout(()=>t.innerHTML='',2400)}
+let pt;function push(t,x,target,notif){$('#push').innerHTML=`<button class="pn" data-a="pushGo" data-v="${target||''}"><span class="lg">M<span>P</span>T</span><div class="grow"><b>${t}</b><p>${x}</p></div><small>jetzt</small></button>`;clearTimeout(pt);pt=setTimeout(()=>$('#push').innerHTML='',5200);
+ if(notif){st.notifs.unshift({id:uid(),k:notif,i:notif==='news'?'mega':'bell',t,x,at:'gerade eben',go:target,read:false});save();if(st.loggedIn&&!ui.sheet)render()}}
+
+const loginView=()=>`<div class="login"><div class="logo">M<span>P</span>T</div><div style="font:600 13px Inter;letter-spacing:.14em;text-transform:uppercase;color:#a1a1aa;margin-top:8px">Metsch Personal Training</div><label>E-Mail</label><input class="field" value="lena.meyer@demo.mpt"><label>Passwort</label><input class="field" type="password" value="demo-demo"><button class="btn" style="margin-top:20px" data-a="login">Anmelden</button><div style="text-align:center;font-size:12px;color:#a1a1aa;margin-top:14px">Demo-User: Lena Meyer · Passwort egal</div></div>`;
+
+/* =================== Aktionen =================== */
+const A={
+ login(){st.loggedIn=true;save();tab('home')},
+ logout(){st.loggedIn=false;save();ui.sheet=null;render()},
+ go:v=>go(v),
+ back(){ui.stack.length>1?ui.stack.pop():null;render(true)},
+ tab:v=>tab(v),
+ toast:v=>toast(v),
+ closeSheet,
+ bookType(v){ui.bookType=v;render()},
+ termView(v){ui.termView=v;render()},
+ calDay(v){ui.calDay=v;if(v.slice(0,7)!==(ui.calMonth||TISO.slice(0,7)))ui.calMonth=v.slice(0,7);render()},
+ calMonth(v){const [y,m]=(ui.calMonth||TISO.slice(0,7)).split('-').map(Number),d=new Date(y,m-1+ +v,1);ui.calMonth=iso(d).slice(0,7);render()},
+ wk(v){ui.wk=Math.max(0,Math.min(3,ui.wk+ +v));render()},
+ wkF(v){ui.wkF=v;render()},
+ calSync(){openSheet('calSync')},
+ icsAll(){dlIcs(upcoming().filter(b=>b.status==='confirmed'),'mpt-termine.ics');closeSheet();toast('Kalenderdatei erstellt. Öffnen fügt die Termine hinzu.')},
+ icsOne(v){dlIcs(st.bookings.filter(b=>b.id===v),'mpt-termin.ics');toast('Termin für den Kalender erstellt')},
+ calAbo(){st.calAbo=!st.calAbo;save();renderSheet();toast(st.calAbo?'Kalender-Abo aktiv. Neue Termine erscheinen automatisch.':'Kalender-Abo beendet')},
+ day(v){ui.day=v;render()},
+ slot(v){const [c,d]=v.split('|');const s=slotsFor(d).find(x=>x.id===c);if(s.mine)return openSheet('booking',{id:s.mine.id});ui.so={persons:1,series:false,weeks:4};openSheet('slot',{c,d})},
+ soP(v){const s=slotsFor(ui.sheet.p.d).find(x=>x.id===ui.sheet.p.c);ui.so.persons=Math.max(1,Math.min(Math.min(3,6-s.n),ui.so.persons+ +v));renderSheet()},
+ soS(){ui.so.series=!ui.so.series;renderSheet()},
+ soW(v){ui.so.weeks=+v;renderSheet()},
+ bookSlot(){const {c,d}=ui.sheet.p,co=C(c),o=ui.so,sid=o.series?uid():null;let n=0;
+  for(let i=0;i<(o.series?o.weeks:1);i++){const ds=iso(addD(parse(d),7*i));if(st.bookings.some(b=>b.date===ds&&b.time===co.start))continue;st.bookings.push({id:uid(),type:'group',date:ds,time:co.start,end:co.end,title:co.title,coach:co.coach,status:'confirmed',sid,persons:o.persons});n++}
+  save();closeSheet();render();toast(o.series?`${n} Termine gebucht`:'Gebucht! Erinnerung kommt 2 Std. vorher')},
+ joinWait(){const {c,d}=ui.sheet.p,co=C(c),s=slotsFor(d).find(x=>x.id===c);const id=uid();st.bookings.push({id,type:'group',date:d,time:co.start,end:co.end,title:co.title,coach:co.coach,status:'waitlist',wait:s.wait+1,persons:1});save();closeSheet();render();toast(`Warteliste: Platz ${s.wait+1}`);
+  setTimeout(()=>promote(id),7000)},
+ openBooking(v){openSheet('booking',{id:v})},
+ askCancel(v){const [id,f]=v.split('|');openSheet('cancel',{id,series:f==='series'})},
+ reschedule(v){const b=st.bookings.find(x=>x.id===v);if(!b)return;st.bookings=st.bookings.filter(x=>x.id!==v);save();ui.sheet=null;
+  if(b.type==='group'){ui.bookType='kurse';ui.wkF=b.title;const mon0=addD(TODAY,-((TODAY.getDay()+6)%7));ui.wk=Math.max(0,Math.min(3,Math.floor((parse(b.date)-mon0)/(7*864e5))))}
+  else{ui.pt={coach:b.coach,date:null,time:null,persons:b.persons||1,note:''};ui.bookType=b.type}
+  tab('book');toast('Alter Termin abgesagt. Such dir jetzt einen neuen aus.')},
+ cancel(v){st.bookings=st.bookings.filter(b=>b.id!==v);save();closeSheet();render();toast('Abgesagt. Der Platz geht an die Warteliste.')},
+ cancelSeries(v){const b=st.bookings.find(x=>x.id===v);st.bookings=st.bookings.filter(x=>!(x.sid===b.sid&&x.date>=b.date));save();closeSheet();render();toast('Serie beendet')},
+ accept(v){const b=st.bookings.find(x=>x.id===v);b.time=b.prop;b.end=p2(+b.prop.slice(0,2)+1)+b.prop.slice(2);b.status='confirmed';delete b.prop;st.notifs.forEach(n=>{if(n.go==='proposal')n.read=true});save();closeSheet();render();toast('Termin bestätigt')},
+ otherTime(v){const b=st.bookings.find(x=>x.id===v);st.bookings=st.bookings.filter(x=>x.id!==v);ui.pt={coach:b.coach,date:b.date,time:null,persons:b.persons,note:''};st.notifs.forEach(n=>{if(n.go==='proposal')n.read=true});save();ui.sheet=null;ui.bookType='pt';tab('book');toast('Wähle eine andere Uhrzeit')},
+ ptSet(v){const [k,x]=v.split('|');if(k==='persons')ui.pt.persons=Math.max(1,Math.min(2,ui.pt.persons+ +x));else{ui.pt[k]=x;if(k!=='time')ui.pt.time=k==='date'||k==='coach'?null:ui.pt.time}render()},
+ ptSend(type){const p=ui.pt,id=uid();st.bookings.push({id,type,date:p.date,time:p.time,end:type==='pt'?p2(+p.time.slice(0,2)+1)+':00':p.time.slice(0,2)+':30',title:type==='pt'?'Personal Training':'Checkup',coach:p.coach,status:'requested',persons:type==='pt'?p.persons:1,note:p.note});
+  ui.pt={coach:'Marc-Luca',date:null,time:null,persons:1,note:''};save();render();toast(`Anfrage an ${p.coach} gesendet`);
+  setTimeout(()=>{const b=st.bookings.find(x=>x.id===id);if(!b||b.status!=='requested')return;b.status='confirmed';save();if(!ui.sheet)render();push(`${b.coach} hat bestätigt`,`${b.title} am ${dS(b.date)} um ${b.time} ist fix.`,'mybookings','me')},6000)},
+ statTab(v){ui.statTab=v;render(true)},
+ metric(v){ui.metric=v;render()},
+ joint(v){ui.joint=ui.joint===v?null:v;render()},
+ scoreK(v){ui.scoreK=v;render()},
+ yn(v){const [i,x]=v.split('|');ui.rc.yn[+i]=x==='1';render()},
+ rc(v){const [k,n]=v.split('|');ui.rc[k]=+n;render()},
+ rcStep(v){const r=ui.rc;if(+v<0){r.step--;return render(true)}if(r.step<4){r.step++;return render(true)}
+  const yes=r.yn.filter(Boolean).length,sl=Math.round(r.sq*.7+yes/3*10*.3),tr=Math.round(r.tr*.6+Math.min(3,st.user.weekDone)/3*10*.4);
+  const s=Math.round((sl+r.en+r.fo+tr)/4*10);st.scores.push({kw:48,s,t:tr,sl,n:r.fo,e:r.en});st.recapDone=true;st.points+=30;
+  ui.rc={step:0,yn:[null,null,null],sq:null,en:null,fo:null,tr:null,note:''};save();ui.stack=ui.gate?[{s:'recapDone'}]:[{s:'home'},{s:'recapDone'}];ui.tab='home';render(true)},
+ gateNext(){ui.gate=false;tab('home')},
+ bookDay(v){ui.bookType='group';ui.day=v;tab('book')},
+ notifTab(v){ui.notifTab=v;render()},
+ notif(v){const n=st.notifs.find(x=>x.id===v);n.read=true;save();if(n.go){if(n.go==='proposal'){render();return openSheet('booking',{id:'b6'})}go(n.go)}else render()},
+ readAll(){st.notifs.forEach(n=>n.read=true);save();render()},
+ pushGo(v){$('#push').innerHTML='';if(!st.loggedIn)return;st.notifs.forEach(n=>{if(n.go===v)n.read=true});save();if(v)go(v)},
+ pushT(v){st.push[v]=!st.push[v];save();render()},
+ theme(v){st.theme=v;save();render()},
+ reorder(v){const c=st.cart.find(x=>x.pid===v);c?c.qty++:st.cart.push({pid:v,qty:1});save();ui.stack=[{s:'more'},{s:'shop'}];ui.tab='more';render(true);openSheet('cart')},
+ shopCat(v){ui.shopCat=v;render()},
+ variant(v){const [id,x]=v.split('|');ui.variant[id]=x;render()},
+ addCart(v){const p=P(v),vr=ui.variant[v]||(p.variants||[])[0]||'';const c=st.cart.find(x=>x.pid===v&&x.v===vr);c?c.qty++:st.cart.push({pid:v,v:vr,qty:1});save();render();toast(`${p.name} im Warenkorb`)},
+ openCart(){openSheet('cart')},
+ cq(v){const [i,d]=v.split('|');st.cart[+i].qty+= +d;if(st.cart[+i].qty<1)st.cart.splice(+i,1);save();renderSheet();render()},
+ sendReq(){st.requests.unshift({id:uid(),date:'25.11.',items:st.cart.map(c=>[P(c.pid).name+(c.v?' · '+c.v:''),c.qty,P(c.pid).price]),status:'Angefragt'});st.cart=[];save();closeSheet();render();toast('Anfrage gesendet. Das Team meldet sich.')},
+ badge(v){openSheet('badge',{i:+v})},
+ joinCh(){st.challengeJoin=!st.challengeJoin;save();render();if(st.challengeJoin)toast('Du bist beim Ruderduell dabei')},
+ svT(v){const a=ui.sv.times;a.includes(v)?a.splice(a.indexOf(v),1):a.push(v);render()},
+ svN(v){ui.sv.neu=v;render()},
+ svConfirm(){openSheet('svConfirm')},
+ svSend(){st.survey={...ui.sv,times:[...ui.sv.times]};save();ui.sheet=null;if(ui.tab==='home'){tab('home');return toast('Danke! Umfrage abgeschickt')}ui.stack=[{s:'more'},{s:'surveys'}];ui.tab='more';render(true);toast('Danke! Umfrage abgeschickt')},
+ hhero(v){st.homeHero=v;st.loggedIn=true;save();ui.sheet=null;tab('home')},
+ mhero(v){st.moreHero=v;st.loggedIn=true;save();ui.sheet=null;tab('more')},
+ layout(v){const [k,x]=v.split('|');st[k+'V']=x;st.loggedIn=true;save();ui.sheet=null;tab(k)},
+ jump(v){if(v==='login'){st.loggedIn=false;save();ui.sheet=null;return render()}if(!st.loggedIn){st.loggedIn=true;save()}ui.sheet=null;
+  const roots={home:'home',recap:'home',supps:'home',notifs:'home',profile:'home',mybookings:'book',shop:'more',rewards:'more',challenge:'more',nutrition:'more',news:'more',surveys:'more',videos:'more',foodlog:'more'};
+  if(roots[v]){ui.tab=roots[v];ui.stack=[{s:roots[v]}];if(v!==roots[v])ui.stack.push({s:v});return render(true)}
+  if(v==='proposal'){if(!st.bookings.find(b=>b.id==='b6'))st.bookings.push(SEED().bookings[5]);tab('book');return openSheet('booking',{id:'b6'})}
+  go(v)},
+ sim(v){if(v==='reset'){try{localStorage.removeItem('mpt-demo')}catch(e){}st=SEED();st.loggedIn=true;save();ui.stack=[{s:'home'}];ui.tab='home';ui.sheet=null;render(true);return toast('Demo zurückgesetzt')}
+  if(v==='theme'){st.theme=st.theme==='dark'?'light':'dark';save();return render()}
+  if(v==='gate'){st.recapDone=false;st.survey=null;st.scores=st.scores.filter(x=>x.kw!==48);ui.sv={times:[],neu:null,text:''};save();ui.stack=[{s:'home'}];ui.tab='home';return render(true)}
+  if(v==='inactive'){st.inactive=!st.inactive;save();render();return toast(st.inactive?'Inaktivität simuliert':'Inaktivität aus')}
+  if(!st.loggedIn){st.loggedIn=true;save();tab('home')}
+  if(v==='measure')push('Messung steht an','Übermorgen, Fr 27.11. um 08:00: Checkup mit Marc-Luca. Bitte nüchtern kommen.','stats-checkup','me');
+  if(v==='training')push('Training in 2 Stunden','Morgen 17:00 Semi-Personal mit Marc-Luca. Danach ist dein Streak sicher!','home','me');
+  if(v==='news')push('MPT News','Dezember-Challenge: Ruderduell 2.000 m. Jetzt mitmachen!','challenge','news');
+  if(v==='wait'){const w=st.bookings.find(b=>b.status==='waitlist');if(!w)return toast('Keine Warteliste aktiv');promote(w.id)}}
+};
+function promote(id){const b=st.bookings.find(x=>x.id===id);if(!b||b.status!=='waitlist')return;b.status='confirmed';delete b.wait;save();if(!ui.sheet)render();
+ push('Du bist nachgerückt!',`Jemand hat abgesagt: ${b.title} ${rel(b.date).toLowerCase()==='heute'?'heute':dS(b.date)} um ${b.time} ist jetzt für dich gebucht.`,'mybookings','me')}
+
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;const f=A[el.dataset.a];if(f){e.preventDefault();f(el.dataset.v,el)}});
+/* Sheet am Griff nach unten ziehen: folgt 1:1, Gummiband nach oben, Schwung entscheidet über Schließen */
+let drag=null;
+const rubber=(o,d,c=.55)=>o*d*c/(d+c*o);
+document.addEventListener('pointerdown',e=>{const z=e.target.closest('#sheet .grabzone');if(!z)return;const p=z.closest('.panel');p.style.transition='none';p.style.animation='none';drag={p,y0:e.clientY,dy:0,hist:[{y:e.clientY,t:performance.now()}]};z.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!drag)return;let dy=e.clientY-drag.y0;dy=dy<0?-rubber(-dy,drag.p.offsetHeight):dy;drag.dy=dy;drag.p.style.transform=`translateY(${dy}px)`;drag.hist.push({y:e.clientY,t:performance.now()});if(drag.hist.length>6)drag.hist.shift()});
+function endDrag(){if(!drag)return;const {p,hist,dy}=drag;drag=null;const a=hist[0],z=hist[hist.length-1],v=(z.y-a.y)/Math.max(16,z.t-a.t)*1000;
+ const proj=dy+(v/1000)*.998/(1-.998),h=p.offsetHeight;
+ if(proj>h*.45&&dy>0){p.style.transition='transform .26s cubic-bezier(.2,.8,.2,1)';p.style.transform=`translateY(${h}px)`;const s=$('#sheet .scrim');s.style.transition='opacity .26s';s.style.opacity=0;setTimeout(closeSheet,240)}
+ else{p.style.transition='transform .42s cubic-bezier(.25,1.3,.5,1)';p.style.transform=''}}
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+document.addEventListener('input',e=>{const k=e.target.dataset.in;if(!k)return;const [o,f]=k.split('.');ui[o][f]=e.target.value});
+
+/* Phone auf Fensterhöhe skalieren */
+function fit(){const p=$('#phone');if(innerWidth<=820){p.style.zoom='';return}p.style.zoom=Math.min(1,(innerHeight-56)/868)}
+addEventListener('resize',fit);fit();
+render(true);
+</script>
+</body>
+</html>

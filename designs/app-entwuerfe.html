@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPT App Entwürfe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Seite ---------- */
+:root{--bg:#0d0d0e;--card:#161618;--ink:#f1f1f1;--muted:#9a9aa0;--line:#2a2a2e;--accent:#f2611d}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f4f3f0;--card:#fff;--ink:#111;--muted:#666;--line:#e4e3df}}
+:root[data-theme=light]{--bg:#f4f3f0;--card:#fff;--ink:#111;--muted:#666;--line:#e4e3df}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto;padding:56px 24px 96px}
+.top h1{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;font-size:clamp(40px,6vw,76px);line-height:1.02}
+.top h1 span{color:var(--accent)}
+.top p{color:var(--muted);max-width:760px;margin-top:14px;font-size:17px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.legend span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
+.concept{margin-top:84px;padding-top:40px;border-top:1px solid var(--line)}
+.c-head{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:end}
+.c-head .num{font:700 13px Inter;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.c-head h2{font-size:clamp(28px,3.4vw,42px);letter-spacing:-.02em;line-height:1.1;margin-top:6px}
+.c-head p{color:var(--muted);max-width:720px;margin-top:10px}
+.sw{display:flex;gap:6px}
+.sw i{width:34px;height:34px;border-radius:10px;border:1px solid var(--line)}
+.why{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.why b{font-weight:500;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.row{display:flex;gap:28px;margin-top:36px;overflow-x:auto;padding:4px 4px 24px;scroll-snap-type:x mandatory}
+.shot{flex:0 0 auto;scroll-snap-align:start}
+.shot figcaption{font-size:13px;color:var(--muted);margin-top:12px;text-align:center}
+.rn{margin-top:84px;padding:28px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.rn h3{font-size:20px;margin-bottom:10px}
+.rn ul{padding-left:18px;color:var(--muted)}
+.rn li{margin:6px 0}
+.rn code{font:500 13px "JetBrains Mono",monospace;color:var(--ink)}
+@media(max-width:700px){.c-head{grid-template-columns:1fr}.wrap{padding:40px 16px 72px}}
+
+/* ---------- Phone-Rahmen ---------- */
+.phone{width:300px;height:640px;border-radius:46px;padding:10px;background:#000;box-shadow:0 0 0 1.5px #3a3a3e,0 30px 60px -20px rgba(0,0,0,.45)}
+.scr{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:var(--p-bg);color:var(--p-text);font-family:Inter,sans-serif;display:flex;flex-direction:column}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:25px;border-radius:20px;background:#000;z-index:5}
+.status{height:44px;flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:6px 26px 0;font:600 13px Inter;color:var(--p-text)}
+.status .bat{width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.status .bat::after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.body{flex:1;overflow:hidden;padding:4px 16px 0;display:flex;flex-direction:column;gap:10px}
+.ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.ico.s{width:16px;height:16px}
+
+/* App-Header: Titel links, Glocke + Profil rechts */
+.ah{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ah .t small{display:block;font-size:11px;color:var(--p-muted);font-weight:500}
+.ah .t strong{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.ah .act{display:flex;gap:8px;align-items:center}
+.bell{position:relative;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--p-card);border:1px solid var(--p-line)}
+.bell::after{content:"";position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--p-acc);box-shadow:0 0 0 2px var(--p-card)}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#f2611d,#ffb27d);color:#111;font:800 13px Inter;display:grid;place-items:center}
+
+/* Tabbar: Home · Statistik · Buchen · Mehr — aktiv in Orange */
+.tabs{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px 22px;background:var(--p-tab);border-top:1px solid var(--p-line)}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10px Inter;color:var(--p-muted)}
+.tabs a.on{color:var(--p-acc)}
+.tabs .ico{width:22px;height:22px}
+
+/* Gemeinsame Bausteine */
+.card{background:var(--p-card);border:1px solid var(--p-line);border-radius:var(--p-r);padding:14px}
+.lbl{font:700 10px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--p-muted)}
+.muted{color:var(--p-muted)}
+.acc{color:var(--p-acc)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 9px;font:600 11px Inter;background:var(--p-soft);color:var(--p-acc)}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;padding:11px 14px;font:700 13px Inter;background:var(--p-acc);color:var(--p-on);border:0}
+.btn.ghost{background:transparent;color:var(--p-text);border:1px solid var(--p-line)}
+.bar{height:6px;border-radius:6px;background:var(--p-line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--p-acc);border-radius:6px}
+.chips{display:flex;gap:6px;overflow:hidden}
+.chip{flex:0 0 auto;border:1px solid var(--p-line);border-radius:999px;padding:6px 11px;font:600 11px Inter;color:var(--p-muted)}
+.chip.on{background:var(--p-text);color:var(--p-bg);border-color:var(--p-text)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.days div{border-radius:12px;padding:6px 0;font:600 10px Inter;color:var(--p-muted)}
+.days div b{display:block;font-size:15px;color:var(--p-text);margin-top:1px}
+.days div.on{background:var(--p-acc);color:var(--p-on)}
+.days div.on b{color:var(--p-on)}
+.days div.full b{opacity:.35}
+.slot{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:11px 12px}
+.slot .tm{font:800 15px Inter}
+.slot .nm{font:700 13px Inter}
+.slot .meta{font-size:11px;color:var(--p-muted);margin:2px 0 6px}
+.add{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--p-acc);color:var(--p-on)}
+.add.wl{background:transparent;border:1px dashed var(--p-muted);color:var(--p-muted)}
+.add.ok{background:var(--p-soft);color:var(--p-acc)}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--p-line);font:600 13px Inter}
+.li:last-child{border-bottom:0}
+.li .ib{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--p-soft);color:var(--p-acc)}
+.li .r{margin-left:auto;color:var(--p-muted);font-weight:500;font-size:12px;display:flex;gap:6px;align-items:center}
+.li small{display:block;font-weight:500;font-size:11px;color:var(--p-muted)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi .v{font:800 22px Inter;letter-spacing:-.02em;margin-top:4px}
+.kpi .v small{font-size:12px;font-weight:600;color:var(--p-muted)}
+.kpi .d{font:600 11px Inter;margin-top:2px}
+.up{color:#22c55e}.dn{color:var(--p-acc)}
+.scale{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-top:8px}
+.scale span{border:1px solid var(--p-line);border-radius:8px;padding:6px 0;text-align:center;font:700 12px Inter}
+.scale span.on{background:var(--p-acc);border-color:var(--p-acc);color:var(--p-on)}
+.yn{display:flex;justify-content:space-between;align-items:center;font:600 12px Inter;padding:7px 0;border-bottom:1px solid var(--p-line)}
+.yn:last-child{border-bottom:0}
+.yn .t{display:flex;gap:4px}
+.yn .t span{border:1px solid var(--p-line);border-radius:8px;padding:4px 10px;font-size:11px}
+.yn .t span.on{background:var(--p-text);color:var(--p-bg);border-color:var(--p-text)}
+
+/* ================= A · BOLD ATHLETIC ================= */
+.A{--p-bg:#0a0a0b;--p-card:#141416;--p-line:#26262a;--p-text:#f4f4f5;--p-muted:#8f8f98;--p-acc:#f2611d;--p-on:#0a0a0b;--p-soft:rgba(242,97,29,.14);--p-tab:#0a0a0b;--p-r:16px}
+.A .disp{font-family:Anton,sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.01em;line-height:1}
+.A .ah .t strong{font-family:Anton,sans-serif;font-weight:400;text-transform:uppercase;font-size:24px;letter-spacing:.01em}
+.A .hero{position:relative;border-radius:20px;overflow:hidden;min-height:168px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;background:#111 url(../assets/img/studio-gym.jpg) center/cover}
+.A .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,11,.1),rgba(10,10,11,.92))}
+.A .hero>*{position:relative}
+.A .hero .disp{font-size:30px;margin-top:6px}
+.A .hero .row2{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:#d4d4d8}
+.A .streak{display:flex;align-items:center;gap:12px}
+.A .streak .n{font-family:Anton,sans-serif;font-size:44px;line-height:.9;color:var(--p-acc)}
+.A .dots{display:flex;gap:5px;margin-top:6px}
+.A .dots i{width:26px;height:6px;border-radius:3px;background:var(--p-line)}
+.A .dots i.on{background:var(--p-acc)}
+.A .stripe{background:var(--p-acc);color:#0a0a0b;border:0}
+.A .stripe .lbl{color:rgba(10,10,11,.65)}
+.A .big{font-family:Anton,sans-serif;font-size:52px;line-height:.95}
+.A .slot .tm{font-family:Anton,sans-serif;font-weight:400;font-size:20px}
+
+/* ================= B · LIGHT STUDIO ================= */
+.B{--p-bg:#f5f3ef;--p-card:#ffffff;--p-line:#e8e5df;--p-text:#141414;--p-muted:#7a766f;--p-acc:#f2611d;--p-on:#fff;--p-soft:#fdeee5;--p-tab:rgba(255,255,255,.92);--p-r:22px}
+.B .card{border:0;box-shadow:0 1px 2px rgba(20,20,20,.04),0 8px 24px -12px rgba(20,20,20,.12)}
+.B .ah .t strong{font-size:24px}
+.B .next{background:#141414;color:#fff;border-radius:24px;padding:16px;position:relative;overflow:hidden}
+.B .next::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:var(--p-acc);opacity:.9}
+.B .next>*{position:relative;z-index:1}
+.B .next .lbl{color:#bdbab4}
+.B .next h4{font-size:22px;letter-spacing:-.02em;margin:6px 0 2px}
+.B .tabs{border-radius:0;backdrop-filter:blur(10px)}
+.B .tabs a.on .ico{background:var(--p-soft);border-radius:10px;width:44px;padding:2px 11px;box-sizing:content-box;margin:-2px 0}
+.B .tabs a.on .ico{width:22px}
+.B .ring{width:58px;height:58px}
+.B .hlist .li .ib{border-radius:50%}
+.B .big{font-size:40px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.B .chip.on{background:var(--p-acc);border-color:var(--p-acc);color:#fff}
+.B .days div.on{border-radius:16px}
+.B .tile{border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:88px}
+.B .tile .ib{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--p-soft);color:var(--p-acc)}
+.B .tile b{font-size:13px}
+.B .tile small{font-size:11px;color:var(--p-muted);margin-top:-6px}
+
+/* ================= C · PERFORMANCE LAB ================= */
+.C{--p-bg:#0f1012;--p-card:#17191c;--p-line:#25282d;--p-text:#e9eaec;--p-muted:#7d828b;--p-acc:#f2611d;--p-on:#0f1012;--p-soft:rgba(242,97,29,.12);--p-tab:#0f1012;--p-r:12px}
+.C .mono{font-family:"JetBrains Mono",monospace}
+.C .ah .t strong{font-size:18px;font-weight:700}
+.C .ah .t small{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.06em}
+.C .card{background:linear-gradient(180deg,#1a1c20,#15171a)}
+.C .grid-bg{background-image:linear-gradient(var(--p-line) 1px,transparent 1px),linear-gradient(90deg,var(--p-line) 1px,transparent 1px);background-size:18px 18px;background-position:-1px -1px}
+.C .score{display:grid;grid-template-columns:118px 1fr;gap:12px;align-items:center}
+.C .sub{display:flex;flex-direction:column;gap:7px}
+.C .sub div{display:grid;grid-template-columns:62px 1fr 22px;gap:6px;align-items:center;font:600 10px Inter;color:var(--p-muted)}
+.C .sub div b{font:700 11px "JetBrains Mono";color:var(--p-text);text-align:right}
+.C .kpi .v{font-family:"JetBrains Mono",monospace;font-size:19px}
+.C .tag{font:700 9px "JetBrains Mono";letter-spacing:.08em;padding:3px 6px;border-radius:5px;background:var(--p-soft);color:var(--p-acc)}
+.C .tabs a.on{position:relative}
+.C .tabs a.on::before{content:"";position:absolute;top:-9px;width:22px;height:2px;border-radius:2px;background:var(--p-acc)}
+.C .heat{display:grid;grid-template-columns:28px repeat(6,1fr);gap:3px;font:600 9px "JetBrains Mono";color:var(--p-muted);align-items:center}
+.C .heat i{height:22px;border-radius:4px;display:grid;place-items:center;font-style:normal;font-size:9px;color:var(--p-text)}
+.C .badge{display:flex;flex-direction:column;align-items:center;gap:5px;font:600 9px Inter;color:var(--p-muted);text-align:center}
+.C .badge .hx{width:50px;height:50px;display:grid;place-items:center;clip-path:polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%);background:var(--p-line);color:var(--p-muted)}
+.C .badge.got .hx{background:linear-gradient(135deg,#f2611d,#ff9a5c);color:#0f1012}
+.C .badge.got{color:var(--p-text)}
+</style>
+</head>
+<body>
+
+<!-- Icon-Sprite (in RN: lucide-react-native) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-2 2-5 5-5 8 0 4 3 7 7 7z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.5 4 2.8 4 6"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15M5 19l7-7"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-poll" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 8h6M7 12h10M7 16h4"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <h1>MPT App · <span>3 Entwürfe</span></h1>
+    <p>Drei Designrichtungen für die Kunden-App (React Native), abgeleitet von der Website: Schwarz, MPT-Orange <b>#F2611D</b>, Anton + Inter. Alle Entwürfe nutzen dieselbe Tabbar (Home · Statistik · Buchen · Mehr, aktiver Tab orange) und Glocke + Profil oben rechts.</p>
+    <div class="legend">
+      <span>Buchung + Serie + Warteliste</span><span>Mehrere Personen</span><span>Körperwerte &amp; Übungen (nur Ansicht)</span>
+      <span>Wochenrecap (Skala ohne 7)</span><span>MPT Performance Score</span><span>Punkte, Streak, Badges</span><span>Shop anfragen</span><span>Umfragen, News, Ernährung</span>
+    </div>
+  </header>
+
+  <!-- ===================================================== A -->
+  <section class="concept">
+    <div class="c-head">
+      <div>
+        <div class="num">Entwurf 1</div>
+        <h2>Bold Athletic: die Website als App</h2>
+        <p>Direkt aus der Website übernommen: tiefes Schwarz, Anton-Headlines in Großbuchstaben, Fotos aus dem Studio und Orange als Signalfarbe. Wirkt wie ein Sport-Brand, motiviert über große Zahlen und den Streak.</p>
+        <div class="why"><b>Höchste Wiedererkennung zur Website</b><b>Fotos tragen die Stimmung</b><b>Dark only</b></div>
+      </div>
+      <div class="sw"><i style="background:#0a0a0b"></i><i style="background:#141416"></i><i style="background:#f2611d"></i><i style="background:#f4f4f5"></i></div>
+    </div>
+    <div class="row">
+
+      <!-- A Home -->
+      <figure class="shot"><div class="phone A"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>Montag, 23. Nov</small><strong>Hey Lena</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="hero">
+            <span class="pill" style="background:var(--p-acc);color:#0a0a0b;align-self:flex-start">Nächstes Training</span>
+            <div class="disp">Di · 18:00<br>Small Group</div>
+            <div class="row2"><span>mit Coach Marc · 4/6 Plätze</span><svg class="ico s"><use href="#i-chev"/></svg></div>
+          </div>
+          <div class="card streak">
+            <div class="n">7</div>
+            <div style="flex:1"><div class="lbl">Wochen-Streak</div><div style="font:700 13px Inter;margin-top:2px">2 von 3 Einheiten diese Woche</div>
+              <div class="dots"><i class="on"></i><i class="on"></i><i></i></div></div>
+            <svg class="ico acc"><use href="#i-flame"/></svg>
+          </div>
+          <div class="card stripe" style="display:flex;align-items:center;gap:12px">
+            <div style="flex:1"><div class="lbl">Fällig bis Sonntag</div><div style="font:800 15px Inter">Wochenrecap ausfüllen</div><div style="font-size:11px">+30 Punkte · dauert 1 Minute</div></div>
+            <svg class="ico"><use href="#i-chev"/></svg>
+          </div>
+          <div class="g2">
+            <div class="card"><div class="lbl">Punkte</div><div class="disp" style="font-size:28px;margin-top:4px">1.240</div></div>
+            <div class="card"><div class="lbl">Checkup</div><div class="disp" style="font-size:28px;margin-top:4px">in 5 T</div></div>
+          </div>
+        </div>
+        <nav class="tabs"><a class="on"><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Home</figcaption></figure>
+
+      <!-- A Buchen -->
+      <figure class="shot"><div class="phone A"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>November 2026</small><strong>Buchen</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="chips"><span class="chip on">Small Group</span><span class="chip">Personal</span><span class="chip">Golf-Sim</span><span class="chip">Checkup</span></div>
+          <div class="days">
+            <div>Mo<b>23</b></div><div class="on">Di<b>24</b></div><div>Mi<b>25</b></div><div class="full">Do<b>26</b></div><div>Fr<b>27</b></div><div>Sa<b>28</b></div><div class="full">So<b>29</b></div>
+          </div>
+          <div class="card slot"><div class="tm">07:00</div><div><div class="nm">Small Group · Kraft</div><div class="meta">Coach Lukas · 2 Plätze frei</div><div class="bar"><i style="width:66%"></i></div></div><span class="add"><svg class="ico s"><use href="#i-plus"/></svg></span></div>
+          <div class="card slot" style="border-color:var(--p-acc)"><div class="tm acc">18:00</div><div><div class="nm">Small Group · Athletik</div><div class="meta">Gebucht · jeden Di (Serie)</div><div class="bar"><i style="width:83%"></i></div></div><span class="add ok"><svg class="ico s"><use href="#i-check"/></svg></span></div>
+          <div class="card slot" style="opacity:.85"><div class="tm">19:30</div><div><div class="nm">Small Group · Kraft</div><div class="meta">Voll · 3 auf der Warteliste</div><div class="bar"><i style="width:100%;background:var(--p-muted)"></i></div></div><span class="add wl"><svg class="ico s"><use href="#i-clock"/></svg></span></div>
+          <div class="card" style="display:flex;gap:10px;align-items:center;padding:12px">
+            <svg class="ico acc"><use href="#i-users"/></svg><div style="flex:1;font:600 12px Inter">Für 2 Personen buchen<div class="muted" style="font-size:11px;font-weight:500">Partner:in einladen</div></div>
+            <svg class="ico acc"><use href="#i-repeat"/></svg><div style="font:600 12px Inter">Serie</div>
+          </div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a class="on"><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Buchen mit Auslastung, Serie und Warteliste</figcaption></figure>
+
+      <!-- A Statistik -->
+      <figure class="shot"><div class="phone A"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>Letzte Messung 02.11.</small><strong>Statistik</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="chips"><span class="chip on">Körper</span><span class="chip">Übungen</span><span class="chip">Checkup</span></div>
+          <div class="card">
+            <div class="lbl">Körperfettanteil</div>
+            <div style="display:flex;align-items:baseline;gap:8px"><span class="big">18,6</span><span class="disp" style="font-size:20px">%</span><span class="pill" style="margin-left:auto">−2,1 seit Plan-Start</span></div>
+            <svg viewBox="0 0 260 70" style="width:100%;height:70px;margin-top:6px">
+              <defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f2611d" stop-opacity=".35"/><stop offset="1" stop-color="#f2611d" stop-opacity="0"/></linearGradient></defs>
+              <path d="M0 14 L52 22 L104 26 L156 38 L208 44 L260 52 L260 70 L0 70Z" fill="url(#ga)"/>
+              <path d="M0 14 L52 22 L104 26 L156 38 L208 44 L260 52" fill="none" stroke="#f2611d" stroke-width="2.5"/>
+              <circle cx="260" cy="52" r="4" fill="#f2611d"/>
+            </svg>
+          </div>
+          <div class="g2">
+            <div class="card kpi"><div class="lbl">Gewicht</div><div class="v">68,4<small> kg</small></div><div class="d dn">−1,2 kg</div></div>
+            <div class="card kpi"><div class="lbl">Lean Mass</div><div class="v">55,7<small> kg</small></div><div class="d up">+0,8 kg</div></div>
+            <div class="card kpi"><div class="lbl">Hautfalten Σ</div><div class="v">64<small> mm</small></div><div class="d dn">−9 mm</div></div>
+            <div class="card kpi"><div class="lbl">Einheiten</div><div class="v">48<small> /50</small></div><div class="d acc">Badge in 2</div></div>
+          </div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a class="on"><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Statistik: Körperwerte (nur lesen)</figcaption></figure>
+
+      <!-- A Wochenrecap -->
+      <figure class="shot"><div class="phone A"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>KW 48 · Schritt 2 von 4</small><strong>Wochenrecap</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="bar"><i style="width:50%"></i></div>
+          <div class="card">
+            <div class="lbl" style="display:flex;gap:6px;align-items:center"><svg class="ico s acc"><use href="#i-moon"/></svg>Schlaf</div>
+            <div class="yn"><span>Durchgeschlafen?</span><span class="t"><span class="on">Ja</span><span>Nein</span></span></div>
+            <div class="yn"><span>7+ Stunden?</span><span class="t"><span>Ja</span><span class="on">Nein</span></span></div>
+            <div class="yn"><span>Erholt aufgewacht?</span><span class="t"><span class="on">Ja</span><span>Nein</span></span></div>
+            <div style="font:600 12px Inter;margin-top:10px">Schlafqualität</div>
+            <div class="scale"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span class="on">8</span><span>9</span><span>10</span></div>
+          </div>
+          <div class="card">
+            <div class="lbl" style="display:flex;gap:6px;align-items:center"><svg class="ico s acc"><use href="#i-bolt"/></svg>Energielevel</div>
+            <div class="scale"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span class="on">6</span><span>8</span><span>9</span><span>10</span></div>
+            <div class="muted" style="font-size:10px;margin-top:6px">Keine 7: Entscheide dich bewusst für besser oder schlechter.</div>
+          </div>
+          <div class="btn">Weiter: Ernährung</div>
+        </div>
+        <nav class="tabs"><a class="on"><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Wochenrecap (1–10 ohne 7)</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ===================================================== B -->
+  <section class="concept">
+    <div class="c-head">
+      <div>
+        <div class="num">Entwurf 2</div>
+        <h2>Light Studio: hell, ruhig, alltagstauglich</h2>
+        <p>Antwort auf „Hintergrund heller bzw. Dark- und Lightmode“: warmes Off-White, weiche Karten, Inter in Extrabold statt Anton. Das Orange bleibt Akzent, schwarze Karten setzen den Website-Look als Highlight. Läuft im Lightmode, mit dunklem Gegenstück per Theme.</p>
+        <div class="why"><b>Am besten lesbar tagsüber/im Studio</b><b>Light + Dark über Theme-Tokens</b><b>Wirkt „Premium-Coaching“</b></div>
+      </div>
+      <div class="sw"><i style="background:#f5f3ef"></i><i style="background:#fff"></i><i style="background:#141414"></i><i style="background:#f2611d"></i></div>
+    </div>
+    <div class="row">
+
+      <!-- B Home -->
+      <figure class="shot"><div class="phone B"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>Guten Morgen</small><strong>Lena</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="next">
+            <div class="lbl">Nächstes Training</div>
+            <h4>Morgen, 18:00</h4>
+            <div style="font-size:12px;color:#bdbab4">Small Group Athletik · Coach Marc</div>
+            <div style="display:flex;gap:8px;margin-top:12px"><span class="btn" style="padding:8px 14px;font-size:12px">Details</span><span class="btn ghost" style="padding:8px 14px;font-size:12px;color:#fff;border-color:#3a3a3a">Absagen</span></div>
+          </div>
+          <div class="card" style="display:flex;align-items:center;gap:12px">
+            <svg class="ring" viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#f0ece6" stroke-width="7"/><circle cx="29" cy="29" r="24" fill="none" stroke="#f2611d" stroke-width="7" stroke-linecap="round" stroke-dasharray="100.5 150.8" transform="rotate(-90 29 29)"/><text x="29" y="33" text-anchor="middle" font-family="Inter" font-weight="800" font-size="13" fill="#141414">2/3</text></svg>
+            <div style="flex:1"><div style="font:800 14px Inter">Noch 1 Einheit</div><div class="muted" style="font-size:12px">für deinen 8. Wochen-Streak</div></div>
+            <span class="pill"><svg class="ico s"><use href="#i-flame"/></svg>7</span>
+          </div>
+          <div class="g2">
+            <div class="card tile"><span class="ib"><svg class="ico s"><use href="#i-poll"/></svg></span><b>Wochenrecap</b><small>fällig · +30 P</small></div>
+            <div class="card tile"><span class="ib"><svg class="ico s"><use href="#i-pulse"/></svg></span><b>Checkup</b><small>Fr, 27.11. · Messung</small></div>
+          </div>
+          <div class="card" style="padding:12px 14px">
+            <div class="lbl">Studio News</div>
+            <div style="font:700 13px Inter;margin-top:4px">Neue Golf-Sim-Zeiten ab Dezember</div>
+            <div class="muted" style="font-size:11px">Im WhatsApp-Kanal ansehen</div>
+          </div>
+        </div>
+        <nav class="tabs"><a class="on"><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Home</figcaption></figure>
+
+      <!-- B Buchen -->
+      <figure class="shot"><div class="phone B"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>Woche 48</small><strong>Termin buchen</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="days card" style="padding:8px">
+            <div>Mo<b>23</b></div><div class="on">Di<b>24</b></div><div>Mi<b>25</b></div><div class="full">Do<b>26</b></div><div>Fr<b>27</b></div><div>Sa<b>28</b></div><div class="full">So<b>29</b></div>
+          </div>
+          <div class="chips"><span class="chip on">Small Group</span><span class="chip">Personal</span><span class="chip">Golf-Sim</span></div>
+          <div class="card slot"><div class="tm">07:00</div><div><div class="nm">Kraft</div><div class="meta">2 von 6 frei</div><div class="bar"><i style="width:66%"></i></div></div><span class="add"><svg class="ico s"><use href="#i-plus"/></svg></span></div>
+          <div class="card slot"><div class="tm">18:00</div><div><div class="nm">Athletik</div><div class="meta acc" style="font-weight:600">Du bist dabei · Serie</div><div class="bar"><i style="width:83%"></i></div></div><span class="add ok"><svg class="ico s"><use href="#i-check"/></svg></span></div>
+          <div class="card" style="padding:12px 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font:800 13px Inter">19:30 · Kraft ist voll</div><div class="muted" style="font-size:11px">Du rückst automatisch nach, wenn jemand absagt.</div></div></div>
+            <div class="btn ghost" style="margin-top:10px;padding:9px"><svg class="ico s"><use href="#i-clock"/></svg>Auf die Warteliste (Platz 4)</div>
+          </div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a class="on"><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Buchen mit automatischer Warteliste</figcaption></figure>
+
+      <!-- B Statistik -->
+      <figure class="shot"><div class="phone B"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>Plan 4 · Woche 5/6</small><strong>Fortschritt</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="chips"><span class="chip">Körper</span><span class="chip on">Übungen</span><span class="chip">Checkup</span></div>
+          <div class="card">
+            <div class="lbl">Kniebeuge · 5 Wdh</div>
+            <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px"><span class="big">80</span><b>kg</b><span class="pill" style="margin-left:auto">+12,5 kg vs. Plan 3</span></div>
+            <svg viewBox="0 0 260 64" style="width:100%;height:64px;margin-top:8px">
+              <g fill="#f0ece6"><rect x="4" y="34" width="34" height="30" rx="8"/><rect x="48" y="30" width="34" height="34" rx="8"/><rect x="92" y="26" width="34" height="38" rx="8"/><rect x="136" y="20" width="34" height="44" rx="8"/><rect x="180" y="14" width="34" height="50" rx="8"/></g>
+              <rect x="224" y="6" width="34" height="58" rx="8" fill="#f2611d"/>
+            </svg>
+          </div>
+          <div class="card hlist" style="padding:4px 14px">
+            <div class="list">
+              <div class="li"><span class="ib"><svg class="ico s"><use href="#i-clock"/></svg></span><div>Plank<small>Zeit</small></div><span class="r">1:45 <b class="up">+20 s</b></span></div>
+              <div class="li"><span class="ib"><svg class="ico s"><use href="#i-pulse"/></svg></span><div>Rudern<small>Distanz</small></div><span class="r">2.000 m <b class="up">−14 s</b></span></div>
+              <div class="li"><span class="ib"><svg class="ico s"><use href="#i-bolt"/></svg></span><div>Assault Bike<small>Kalorien</small></div><span class="r">32 kcal <b class="up">+4</b></span></div>
+            </div>
+          </div>
+          <div class="muted" style="font-size:10px;text-align:center">Werte trägt dein Coach ein · Plan-Foto per AI erfasst</div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a class="on"><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Statistik: Übungen + Planvergleich</figcaption></figure>
+
+      <!-- B Mehr -->
+      <figure class="shot"><div class="phone B"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>Alles rund um MPT</small><strong>Mehr</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="card" style="display:flex;gap:12px;align-items:center;background:#fdeee5;box-shadow:none">
+            <span class="ib" style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#f2611d;color:#fff"><svg class="ico s"><use href="#i-poll"/></svg></span>
+            <div style="flex:1"><div style="font:800 13px Inter">Mitgliederumfrage</div><div style="font-size:11px;color:#9a5a37">Trainingszeiten 2027 · Pflicht</div></div>
+            <svg class="ico s acc"><use href="#i-chev"/></svg>
+          </div>
+          <div class="g2">
+            <div class="card tile"><span class="ib"><svg class="ico s"><use href="#i-bag"/></svg></span><b>Shop</b><small>Anfragen statt zahlen</small></div>
+            <div class="card tile"><span class="ib"><svg class="ico s"><use href="#i-trophy"/></svg></span><b>Belohnungen</b><small>1.240 Punkte</small></div>
+            <div class="card tile"><span class="ib"><svg class="ico s"><use href="#i-leaf"/></svg></span><b>Ernährung</b><small>3 neue Artikel</small></div>
+            <div class="card tile"><span class="ib"><svg class="ico s"><use href="#i-chat"/></svg></span><b>Studio News</b><small>WhatsApp-Kanal</small></div>
+          </div>
+          <div class="card hlist" style="padding:2px 14px">
+            <div class="list">
+              <div class="li"><span class="ib"><svg class="ico s"><use href="#i-user"/></svg></span>Mitgliederprofil<span class="r"><svg class="ico s"><use href="#i-chev"/></svg></span></div>
+              <div class="li"><span class="ib"><svg class="ico s"><use href="#i-play"/></svg></span>Video-Bibliothek<span class="r">bald</span></div>
+            </div>
+          </div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a class="on"><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Mehr: Shop, Umfragen, Ernährung, News</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ===================================================== C -->
+  <section class="concept">
+    <div class="c-head">
+      <div>
+        <div class="num">Entwurf 3</div>
+        <h2>Performance Lab: Daten im Mittelpunkt</h2>
+        <p>Für den datengetriebenen Coaching-Ansatz: Graphit statt Schwarz, Zahlen in Monospace, feine Raster und Messwert-Optik. Der MPT Performance Score steht als Wochen-Kennzahl ganz oben. Checkup und Belohnungen werden zu „Laborwerten“.</p>
+        <div class="why"><b>Performance Score als Herzstück</b><b>Passt zu Checkup &amp; Messungen</b><b>Gamification sachlich statt verspielt</b></div>
+      </div>
+      <div class="sw"><i style="background:#0f1012"></i><i style="background:#17191c"></i><i style="background:#7d828b"></i><i style="background:#f2611d"></i></div>
+    </div>
+    <div class="row">
+
+      <!-- C Home -->
+      <figure class="shot"><div class="phone C"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>KW 48 · MO 23.11.</small><strong>Lena Meyer</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="card grid-bg">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">MPT Performance Score</span><span class="tag">+6 VS KW47</span></div>
+            <div class="score" style="margin-top:8px">
+              <svg viewBox="0 0 118 118" style="width:118px;height:118px">
+                <circle cx="59" cy="59" r="50" fill="none" stroke="#25282d" stroke-width="9"/>
+                <circle cx="59" cy="59" r="50" fill="none" stroke="#f2611d" stroke-width="9" stroke-linecap="round" stroke-dasharray="257.6 314.2" transform="rotate(-90 59 59)"/>
+                <text x="59" y="64" text-anchor="middle" font-family="JetBrains Mono" font-weight="700" font-size="30" fill="#e9eaec">82</text>
+                <text x="59" y="80" text-anchor="middle" font-family="Inter" font-weight="600" font-size="8" fill="#7d828b" letter-spacing="1">VON 100</text>
+              </svg>
+              <div class="sub">
+                <div>Training<span class="bar"><i style="width:90%"></i></span><b>9</b></div>
+                <div>Schlaf<span class="bar"><i style="width:60%"></i></span><b>6</b></div>
+                <div>Ernährung<span class="bar"><i style="width:80%"></i></span><b>8</b></div>
+                <div>Energie<span class="bar"><i style="width:80%"></i></span><b>8</b></div>
+              </div>
+            </div>
+          </div>
+          <div class="g2">
+            <div class="card kpi"><div class="lbl">Streak</div><div class="v">7<small> Wo.</small></div><div class="d acc">2/3 diese Woche</div></div>
+            <div class="card kpi"><div class="lbl">Punkte</div><div class="v">1240</div><div class="d up">+90 Woche</div></div>
+          </div>
+          <div class="card" style="display:flex;gap:10px;align-items:center;padding:12px">
+            <span class="tag">DI 18:00</span><div style="flex:1;font:600 12px Inter">Small Group Athletik<div class="muted" style="font-size:11px;font-weight:500">Platz 5/6 · Coach Marc</div></div><svg class="ico s muted"><use href="#i-chev"/></svg>
+          </div>
+        </div>
+        <nav class="tabs"><a class="on"><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Home mit Performance Score</figcaption></figure>
+
+      <!-- C Buchen -->
+      <figure class="shot"><div class="phone C"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>AUSLASTUNG KW 48</small><strong>Buchen</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="card" style="padding:10px">
+            <div class="heat">
+              <span></span><span style="text-align:center">MO</span><span style="text-align:center">DI</span><span style="text-align:center">MI</span><span style="text-align:center">DO</span><span style="text-align:center">FR</span><span style="text-align:center">SA</span>
+              <span>07</span><i style="background:rgba(242,97,29,.25)"></i><i style="background:rgba(242,97,29,.6)"></i><i style="background:rgba(242,97,29,.2)"></i><i style="background:#f2611d">●</i><i style="background:rgba(242,97,29,.35)"></i><i style="background:rgba(242,97,29,.15)"></i>
+              <span>12</span><i style="background:rgba(242,97,29,.1)"></i><i style="background:rgba(242,97,29,.15)"></i><i style="background:rgba(242,97,29,.1)"></i><i style="background:rgba(242,97,29,.2)"></i><i style="background:rgba(242,97,29,.1)"></i><i style="background:rgba(242,97,29,.5)"></i>
+              <span>18</span><i style="background:#f2611d">●</i><i style="background:rgba(242,97,29,.8);outline:2px solid #e9eaec">✓</i><i style="background:#f2611d">●</i><i style="background:#f2611d">●</i><i style="background:rgba(242,97,29,.5)"></i><i style="background:#25282d"></i>
+              <span>19</span><i style="background:rgba(242,97,29,.7)"></i><i style="background:#f2611d">●</i><i style="background:rgba(242,97,29,.6)"></i><i style="background:rgba(242,97,29,.9)"></i><i style="background:rgba(242,97,29,.3)"></i><i style="background:#25282d"></i>
+            </div>
+            <div class="muted" style="font-size:10px;margin-top:8px">● voll · Warteliste möglich &nbsp; ✓ dein Termin</div>
+          </div>
+          <div class="card slot"><div class="tm mono" style="font-size:13px">DI 18</div><div><div class="nm">Athletik · Serie</div><div class="meta">jeden Di bis 22.12.</div></div><span class="tag">GEBUCHT</span></div>
+          <div class="card slot"><div class="tm mono" style="font-size:13px">DI 19</div><div><div class="nm">Kraft</div><div class="meta">6/6 · Warteliste: 2</div></div><span class="add wl"><svg class="ico s"><use href="#i-clock"/></svg></span></div>
+          <div class="card slot"><div class="tm mono" style="font-size:13px">MI 12</div><div><div class="nm">Personal Training</div><div class="meta">frei · bis 2 Personen</div></div><span class="add"><svg class="ico s"><use href="#i-plus"/></svg></span></div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a class="on"><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Buchen als Auslastungs-Heatmap</figcaption></figure>
+
+      <!-- C Statistik / Checkup -->
+      <figure class="shot"><div class="phone C"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>CHECKUP 02.11.2026</small><strong>Statistik</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="chips"><span class="chip">Körper</span><span class="chip">Übungen</span><span class="chip on">Checkup</span></div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between"><span class="lbl">Screen · Überkopfkniebeuge</span><span class="tag">8/10</span></div>
+            <div class="list" style="margin-top:4px">
+              <div class="li"><div>Fußgelenk<small>Ferse hebt leicht ab</small></div><span class="r mono"><b class="acc">2</b>/3</span></div>
+              <div class="li"><div>Hüfte<small>unauffällig</small></div><span class="r mono"><b>3</b>/3</span></div>
+              <div class="li"><div>Schulter<small>Arme fallen nach vorn</small></div><span class="r mono"><b class="acc">2</b>/3</span></div>
+              <div class="li"><div>Symmetrie<small>unauffällig</small></div><span class="r mono"><b>1</b>/1</span></div>
+            </div>
+          </div>
+          <div class="card" style="padding:12px">
+            <div class="lbl">Notiz vom Coach</div>
+            <div style="font-size:12px;margin-top:4px;line-height:1.4">Sprunggelenk-Mobility 2× pro Woche ins Warm-up. Messung am 27.11.</div>
+          </div>
+          <div class="g2">
+            <div class="card kpi" style="padding:10px 12px"><div class="lbl">KFA</div><div class="v">18,6%</div></div>
+            <div class="card kpi" style="padding:10px 12px"><div class="lbl">Lean</div><div class="v">55,7kg</div></div>
+          </div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a class="on"><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Checkup-Ergebnis mit Gelenk-Screen</figcaption></figure>
+
+      <!-- C Belohnungen -->
+      <figure class="shot"><div class="phone C"><div class="scr"><div class="island"></div>
+        <div class="status"><span>9:41</span><span class="bat"></span></div>
+        <div class="body">
+          <div class="ah"><div class="t"><small>LEVEL 4 · ATHLET</small><strong>Belohnungen</strong></div>
+            <div class="act"><span class="bell"><svg class="ico s"><use href="#i-bell"/></svg></span><span class="av">LM</span></div></div>
+          <div class="card grid-bg">
+            <div class="lbl">Punkte</div>
+            <div class="mono" style="font-size:34px;font-weight:700;line-height:1.1">1.240</div>
+            <div class="bar" style="margin-top:8px"><i style="width:62%"></i></div>
+            <div class="muted mono" style="font-size:10px;margin-top:5px">760 BIS LEVEL 5</div>
+          </div>
+          <div class="card" style="padding:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">Challenge November</span><span class="tag">7 TAGE</span></div>
+            <div style="font:700 13px Inter;margin-top:4px">12 Einheiten im Monat</div>
+            <div class="bar" style="margin-top:8px"><i style="width:75%"></i></div>
+            <div class="muted mono" style="font-size:10px;margin-top:5px">9/12 · +200 P</div>
+          </div>
+          <div class="card" style="padding:12px">
+            <div class="lbl" style="margin-bottom:10px">Badges</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+              <div class="badge got"><span class="hx"><svg class="ico"><use href="#i-flame"/></svg></span>4 Wochen</div>
+              <div class="badge got"><span class="hx"><svg class="ico"><use href="#i-poll"/></svg></span>Recap ×10</div>
+              <div class="badge"><span class="hx mono" style="font-size:13px;font-weight:700">50</span>50. Einheit</div>
+              <div class="badge"><span class="hx"><svg class="ico"><use href="#i-trophy"/></svg></span>Challenge</div>
+            </div>
+          </div>
+        </div>
+        <nav class="tabs"><a><svg class="ico"><use href="#i-home"/></svg>Home</a><a><svg class="ico"><use href="#i-chart"/></svg>Statistik</a><a><svg class="ico"><use href="#i-cal"/></svg>Buchen</a><a class="on"><svg class="ico"><use href="#i-more"/></svg>Mehr</a></nav>
+      </div></div><figcaption>Punkte, Challenge, Badges</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="rn">
+    <h3>Umsetzung in React Native</h3>
+    <ul>
+      <li>Alle drei Entwürfe teilen Komponenten (Card, Slot, Scale, KPI, Tabbar). Nur die Theme-Tokens wechseln: <code>bg, card, line, text, muted, accent</code>. Damit ist Light/Dark (Entwurf 2) ein Token-Set mehr.</li>
+      <li>Tabbar: <code>@react-navigation/bottom-tabs</code> mit <code>tabBarActiveTintColor: '#F2611D'</code>. Glocke + Profil als <code>headerRight</code>.</li>
+      <li>Fonts: Anton + Inter (+ JetBrains Mono für Entwurf 3) über <code>expo-font</code>. Icons: <code>lucide-react-native</code>.</li>
+      <li>Ringe, Linien- und Balkencharts: <code>react-native-svg</code>. Die Heatmap aus Entwurf 3 ist ein einfaches View-Grid.</li>
+      <li>Skala „1–10 ohne 7“ ist eine Komponente und wird im Wochenrecap und im Performance Score wiederverwendet.</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>
