@@ -1,0 +1,38 @@
+# Render-Blueprint für einen Testbetrieb der Go-API (Free-Plan).
+# Hinweise: Free-Web-Services schlafen nach 15 min ohne Traffic ein (erster Aufruf ~30–60 s),
+# das Dateisystem ist flüchtig (Uploads gehen bei Neustart verloren), Free-Postgres läuft nach 30 Tagen ab.
+services:
+  - type: web
+    name: mpt-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health/ready
+    autoDeploy: false
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: MIGRATE_ON_START
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mpt-db
+          property: connectionString
+      # Next.js (Vercel) ruft die API serverseitig auf, ohne Origin-Header.
+      - key: ALLOWED_ORIGINS
+        value: ""
+      - key: TZ_STUDIO
+        value: Europe/Berlin
+
+databases:
+  - name: mpt-db
+    plan: free
+    region: frankfurt
+    databaseName: mpt
+    user: mpt

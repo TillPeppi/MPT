@@ -78,3 +78,13 @@ SMTP_HOST=smtp.example.de SMTP_USER=… SMTP_PASS=… SMTP_FROM=… python3 serv
 - Demo-Kunde und Demo-Passwort entfernen, Standard-Adminpasswort ändern
 - Online-Zahlung (Shop ist Abholung im Studio), Simulator/Gutschein-Buchung, Google-Places- und Instagram-API
 - Rechtstexte, Cookie-Banner, Fonts lokal hosten, serverseitiges Rendern für SEO
+
+## Offene Punkte aus dem App-Test (Handy)
+
+1. **Weißer Hintergrund beim Wischen:** Beim seitlichen Wischen (zurück/vor, Swipe nach links/rechts) blitzt hinter der Seite ein weißer Hintergrund auf. Der Hintergrund muss fest in der App-Farbe bleiben, z. B. `background-color` auf `html` und `body` setzen, `overscroll-behavior` prüfen und `theme-color` passend setzen.
+2. **Übungs-Auswertung pro Plan statt Plan gegen Plan:** Eine Übung kommt in einem Plan oft vor (jedes Training, mehrere Sätze, z. B. 8× und mehr je nach Planlänge). Die Auswertung muss deshalb:
+   - pro Training immer die **Höchstleistung** der Übung nehmen (bester Satz),
+   - **innerhalb eines Plans** die Trainingstage nacheinander vergleichen (Verlauf Tag 1 → Tag 2 → …),
+   - **zusätzlich** die Pläne miteinander vergleichen (Bestwert Plan 1 gegen Bestwert Plan 2).
+   
+   Heute nimmt `bestSetOf` in `web/lib/plan-compare.ts` nur den besten Satz aus dem **letzten** Log eines Plans und vergleicht damit direkt Plan gegen Plan. Das muss auf „Höchstleistung über alle Logs des Plans" plus Tagesverlauf im Plan umgestellt werden (betrifft auch `web/components/member/charts.tsx` und den Check-up im Admin).

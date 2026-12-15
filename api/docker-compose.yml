@@ -1,0 +1,21 @@
+# Lokale Entwicklung: nur Postgres. Die API läuft per `make run` direkt auf dem Rechner.
+# Port 5433, weil 5432 oft schon von einem lokalen Postgres belegt ist.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: mpt
+      POSTGRES_PASSWORD: mpt
+      POSTGRES_DB: mpt
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mpt -d mpt"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

@@ -1,0 +1,2379 @@
+openapi: 3.0.3
+info:
+  title: MPT API
+  version: 0.1.0
+  description: |
+    REST-API für Website, Kundenbereich, Admin und App von Metsch Personal Training.
+
+    Bildet die Mock-API in `web/app/api` exakt ab (Pfade, Methoden, Felder). Schema-Namen = TypeScript-Typen
+    in `web/types/*.ts`, die daraus generiert werden (`web/types/api.gen.ts`).
+
+    - Fehler: immer `{ "error": "deutscher Text" }` (Ausnahme `/contact`: zusätzlich `ok: false`).
+    - Kunden-Sitzung: Cookie `mpt_member` (HttpOnly, SameSite=Lax, 14 Tage).
+    - Admin-Sitzung: Cookie `mpt_admin` (getrennt vom Kunden-Cookie).
+    - Daten: Datum `YYYY-MM-DD`, Uhrzeit `HH:mm`, Zeitstempel ISO 8601.
+servers:
+  - url: /api
+
+tags:
+  - name: public
+    description: Öffentliche Website
+  - name: member
+    description: Kundenbereich (Cookie mpt_member)
+  - name: admin
+    description: Admin (Cookie mpt_admin)
+
+paths:
+  # ------------------------------------------------------------------ öffentlich
+  /site:
+    get:
+      operationId: getSite
+      tags: [public]
+      summary: Site-Konfiguration inkl. Seiten und Sammlungen (Produkte ohne Preis, ohne News)
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/PublicSiteData" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /contact:
+    post:
+      operationId: postContact
+      tags: [public]
+      summary: Kontaktanfrage (Honeypot `website` gefüllt → ok, aber nicht gespeichert)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/ContactRequest" } } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default:
+          description: Fehler
+          content: { application/json: { schema: { $ref: "#/components/schemas/ContactError" } } }
+
+  /slots:
+    get:
+      operationId: getSlots
+      tags: [public]
+      summary: Belegung je Kurstermin (nur Zähler). Mit Sitzung zusätzlich `mine` und `allowed`.
+      security: [{}, { memberCookie: [] }]
+      parameters:
+        - { name: from, in: query, schema: { $ref: "#/components/schemas/Date" } }
+        - { name: days, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slots]
+                properties: { slots: { type: array, items: { $ref: "#/components/schemas/Slot" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /order:
+    post:
+      operationId: postOrder
+      tags: [member]
+      summary: Shop-Anfrage (Preise berechnet der Server)
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/OrderRequest" } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OrderResult" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ Kunde
+  /member/login:
+    post:
+      operationId: memberLogin
+      tags: [member]
+      summary: Anmelden, setzt Cookie mpt_member. 5 Fehlversuche in 5 Minuten je IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [email, pass], properties: { email: { type: string }, pass: { type: string } } }
+      responses:
+        "200": { $ref: "#/components/responses/OkWithSession" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/logout:
+    post:
+      operationId: memberLogout
+      tags: [member]
+      security: [{}, { memberCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/session:
+    get:
+      operationId: getMemberSession
+      tags: [member]
+      summary: "Leichte Sitzungsabfrage. Gäste bekommen `{ session: null }` (kein 401)."
+      security: [{}, { memberCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session]
+                properties: { session: { allOf: [{ $ref: "#/components/schemas/Session" }], nullable: true } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/invite:
+    get:
+      operationId: getMemberInvite
+      tags: [member]
+      summary: Einladung prüfen. Ungültig/abgelaufen → 400.
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [name, email], properties: { name: { type: string }, email: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/activate:
+    post:
+      operationId: memberActivate
+      tags: [member]
+      summary: Passwort setzen (mind. 8 Zeichen), Einladung verbrauchen, einloggen.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token, pass], properties: { token: { type: string }, pass: { type: string } } }
+      responses:
+        "200": { $ref: "#/components/responses/OkWithSession" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/me:
+    get:
+      operationId: getMemberMe
+      tags: [member]
+      security: [{ memberCookie: [] }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MemberMe" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/profile:
+    post:
+      operationId: updateMemberProfile
+      tags: [member]
+      summary: Nur Felder, die Kunden selbst ändern dürfen
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, properties: { phone: { type: string } } } } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/password:
+    post:
+      operationId: changeMemberPassword
+      tags: [member]
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PasswordChange" } } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/book:
+    post:
+      operationId: memberBook
+      tags: [member]
+      summary: Einzel- oder Serienbuchung; volle Termine → Warteliste
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/BookRequest" } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/BookResult" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/cancel:
+    post:
+      operationId: memberCancel
+      tags: [member]
+      summary: Storno bis `cancelHours` vor Beginn; Warteliste rückt automatisch nach
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [id], properties: { id: { type: string }, series: { type: boolean } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, cancelled]
+                properties: { ok: { type: boolean, enum: [true] }, cancelled: { type: integer } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/appointments:
+    get:
+      operationId: getMemberAppointments
+      tags: [member]
+      security: [{ memberCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/AppointmentList" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: requestMemberAppointment
+      tags: [member]
+      summary: PT-/Check-up-Anfrage (Status `requested`)
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AppointmentRequest" } } }
+      responses:
+        "201": { $ref: "#/components/responses/AppointmentOne" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/appointments/respond:
+    post:
+      operationId: respondMemberAppointment
+      tags: [member]
+      summary: Antwort auf den Gegenvorschlag des Admins
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AppointmentRespond" } } }
+      responses:
+        "200": { $ref: "#/components/responses/AppointmentOne" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/recap:
+    get:
+      operationId: getMemberRecap
+      tags: [member]
+      security: [{ memberCookie: [] }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/RecapState" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: submitMemberRecap
+      tags: [member]
+      summary: Einmal je ISO-Woche (danach 409); Score berechnet der Server
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [answers], properties: { answers: { $ref: "#/components/schemas/RecapAnswers" } } }
+      responses:
+        "201": { description: Angelegt, content: { application/json: { schema: { $ref: "#/components/schemas/RecapState" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/shop:
+    get:
+      operationId: getMemberShop
+      tags: [member]
+      summary: Produkte mit Preisen (nur angemeldet)
+      security: [{ memberCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [products]
+                properties: { products: { type: array, items: { $ref: "#/components/schemas/ShopProduct" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/orders:
+    get:
+      operationId: getMemberOrders
+      tags: [member]
+      security: [{ memberCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/OrderList" }
+        default: { $ref: "#/components/responses/Error" }
+
+
+  /member/checkin:
+    get:
+      operationId: getMemberCheckin
+      tags: [member]
+      summary: Check-in-Status und ob der Kunde gerade selbst eintragen darf
+      security: [{ memberCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/CheckinStatus" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: memberCheckin
+      tags: [member]
+      summary: Einchecken mit dem Token einer Station (NFC-Tag/QR-Code im Studio)
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [token], properties: { token: { type: string } } }
+      responses:
+        "200": { $ref: "#/components/responses/CheckinStatus" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/checkout:
+    post:
+      operationId: memberCheckout
+      tags: [member]
+      summary: Auschecken (danach ist Eintragen möglich)
+      security: [{ memberCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/CheckinStatus" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/logs:
+    post:
+      operationId: saveMemberLog
+      tags: [member]
+      summary: |
+        Eigenes Training eintragen (ohne `id`) oder eigenen Eintrag ändern (mit `id`).
+        Gesperrt, solange der Kunde eingecheckt ist (außer `settings.training.allowLogDuringSession`)
+        oder wenn das Selbst-Eintragen für ihn ausgeschaltet ist. Einträge des Trainers sind nicht änderbar.
+      security: [{ memberCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MemberLogInput" } } }
+      responses:
+        "201": { $ref: "#/components/responses/IdResult" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /member/logs/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    delete:
+      operationId: deleteMemberLog
+      tags: [member]
+      summary: Eigenen Eintrag löschen (gleiche Sperren wie beim Speichern)
+      security: [{ memberCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ Admin: Zugang
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Anmelden, setzt Cookie mpt_admin. 5 Fehlversuche in 5 Minuten je IP.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [username, pass], properties: { username: { type: string }, pass: { type: string } } }
+      responses:
+        "200": { $ref: "#/components/responses/OkWithSession" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [admin]
+      security: [{}, { adminCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/session:
+    get:
+      operationId: getAdminSession
+      tags: [admin]
+      security: [{}, { adminCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session]
+                properties: { session: { allOf: [{ $ref: "#/components/schemas/AdminSession" }], nullable: true } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/password:
+    post:
+      operationId: changeAdminPassword
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/PasswordChange" } } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/accounts:
+    get:
+      operationId: listAdminAccounts
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accounts]
+                properties: { accounts: { type: array, items: { $ref: "#/components/schemas/AdminAccount" } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAdminAccount
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, name, password]
+              properties:
+                username: { type: string }
+                name: { type: string }
+                password: { type: string }
+                role: { $ref: "#/components/schemas/AdminRole" }
+                permissions: { type: array, items: { $ref: "#/components/schemas/AdminPermission" } }
+      responses:
+        "201": { $ref: "#/components/responses/AdminAccountOne" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/accounts/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    patch:
+      operationId: updateAdminAccount
+      tags: [admin]
+      summary: Ändern, deaktivieren, Passwort zurücksetzen
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                active: { type: boolean }
+                password: { type: string }
+                role: { $ref: "#/components/schemas/AdminRole" }
+                permissions: { type: array, items: { $ref: "#/components/schemas/AdminPermission" } }
+      responses:
+        "200": { $ref: "#/components/responses/AdminAccountOne" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/dashboard:
+    get:
+      operationId: getAdminDashboard
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/DashboardData" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ Admin: Inhalte
+  /admin/site:
+    get:
+      operationId: getAdminSite
+      tags: [admin]
+      summary: Komplette Site-Daten inkl. Entwürfen, Preisen, News
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/SiteData" } } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/pages/{pageId}/blocks/{blockId}:
+    parameters:
+      - { name: pageId, in: path, required: true, schema: { type: string } }
+      - { name: blockId, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: updatePageBlock
+      tags: [admin]
+      summary: Daten eines Abschnitts ändern oder ein-/ausblenden (Layout bleibt fest)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                props: { type: object, additionalProperties: true, description: Props passend zum Block-Typ }
+                hidden: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [block], properties: { block: { $ref: "#/components/schemas/Block" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/pages/{pageId}/seo:
+    parameters:
+      - { name: pageId, in: path, required: true, schema: { type: string } }
+    put:
+      operationId: updatePageSeo
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { title: { type: string }, description: { type: string } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [page], properties: { page: { $ref: "#/components/schemas/Page" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/collections/{name}:
+    parameters: [{ $ref: "#/components/parameters/CollectionName" }]
+    post:
+      operationId: saveCollectionItem
+      tags: [admin]
+      summary: Eintrag anlegen (ohne `id`) oder ändern (mit `id`). Schema je Sammlung siehe `Collections`.
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AnyObject" } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [item], properties: { item: { $ref: "#/components/schemas/AnyObject" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/collections/{name}/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/CollectionName" }
+      - { $ref: "#/components/parameters/Id" }
+    delete:
+      operationId: deleteCollectionItem
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/settings/{section}:
+    parameters:
+      - { name: section, in: path, required: true, schema: { $ref: "#/components/schemas/SettingsSection" } }
+    put:
+      operationId: saveSettings
+      tags: [admin]
+      summary: Einstellungs-Abschnitt komplett speichern (Inhalt je Abschnitt siehe `SiteSettings` bzw. `forms`)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AnyObject" } } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/images:
+    get:
+      operationId: listUploadedImages
+      tags: [admin]
+      summary: Hochgeladene Bilder für die Bildauswahl (neueste zuerst). Ausgeliefert unter /uploads/<name> (Go-API).
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [images]
+                properties: { images: { type: array, items: { type: string, description: "Pfad, z. B. /uploads/<name>.webp" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/upload:
+    post:
+      operationId: uploadImage
+      tags: [admin]
+      summary: Bild hochladen (JPG/PNG/WebP, max. 8 MiB, Typ per Magic Bytes geprüft)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [path], properties: { path: { type: string, example: /uploads/abc.jpg } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ Admin: Buchung
+  /admin/bookings:
+    get:
+      operationId: getAdminBookingsWeek
+      tags: [admin]
+      summary: Wochenansicht je Kurstermin mit Teilnehmern und Warteliste
+      security: [{ adminCookie: [] }]
+      parameters:
+        - { name: from, in: query, schema: { $ref: "#/components/schemas/Date" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [from, slots]
+                properties:
+                  from: { $ref: "#/components/schemas/Date" }
+                  slots: { type: array, items: { $ref: "#/components/schemas/AdminSlot" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: adminBook
+      tags: [admin]
+      summary: Buchung im Namen eines Kunden (`force` darf die Platzzahl überschreiten)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AdminBookRequest" } } }
+      responses:
+        "201":
+          description: Angelegt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties: { id: { type: string }, status: { type: string, enum: [booked, waitlist] } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/bookings/{id}/cancel:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: adminCancelBooking
+      tags: [admin]
+      summary: Stornieren (auch nach der Frist); Warteliste rückt ggf. nach
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/bookings/{id}/attendance:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: setAttendance
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [value], properties: { value: { $ref: "#/components/schemas/AttendanceValue" } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [attendance], properties: { attendance: { $ref: "#/components/schemas/AttendanceValue" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/bookings/{id}/promote:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: promoteBooking
+      tags: [admin]
+      summary: Person von der Warteliste manuell nachrücken lassen
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/slots/spots:
+    post:
+      operationId: setSlotSpots
+      tags: [admin]
+      summary: Plätze für einen Termin ändern („Plätze freigeben“); `null` = Kursstandard
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courseId, date, spots]
+              properties:
+                courseId: { type: string }
+                date: { $ref: "#/components/schemas/Date" }
+                spots: { type: integer, minimum: 0, nullable: true }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/appointments:
+    get:
+      operationId: listAdminAppointments
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/AppointmentList" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAdminAppointment
+      tags: [admin]
+      summary: Termin direkt für einen Kunden anlegen (bestätigt)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AppointmentCreate" } } }
+      responses:
+        "201": { $ref: "#/components/responses/AppointmentOne" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/appointments/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: decideAppointment
+      tags: [admin]
+      summary: Bestätigen, ablehnen oder Gegenvorschlag
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AppointmentDecision" } } }
+      responses:
+        "200": { $ref: "#/components/responses/AppointmentOne" }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ Admin: Kunden
+  /admin/members:
+    get:
+      operationId: listAdminMembers
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [members]
+                properties: { members: { type: array, items: { $ref: "#/components/schemas/AdminMemberRow" } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAdminMember
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MemberInput" } } }
+      responses:
+        "201": { $ref: "#/components/responses/IdResult" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/members/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getAdminMember
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AdminMemberDetail" } } } }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateAdminMember
+      tags: [admin]
+      summary: Stammdaten ändern (inkl. internem Notizblock)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MemberInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAdminMember
+      tags: [admin]
+      summary: Kunde und personenbezogene Daten löschen
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/members/{id}/invite:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: createMemberInvite
+      tags: [admin]
+      summary: Einladungslink (7 Tage), auch als Passwort-Reset. Klartext-Token nur in dieser Antwort.
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiresAt]
+                properties:
+                  token: { type: string }
+                  expiresAt: { type: integer, format: int64, description: Ablauf in ms seit Epoch }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/members/{id}/export:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: exportAdminMember
+      tags: [admin]
+      summary: DSGVO-Auskunft als JSON-Download
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content: { application/json: { schema: { $ref: "#/components/schemas/AnyObject" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/members/{id}/{resource}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { $ref: "#/components/parameters/MemberResource" }
+    post:
+      operationId: saveMemberItem
+      tags: [admin]
+      summary: |
+        Unterressource anlegen (ohne `id`) oder ändern (mit `id`).
+        Body: `Plan` | `Measurement` | `CheckUp` | `TrainingLog` (Logs zusätzlich mit `planId`).
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/AnyObject" } } }
+      responses:
+        "201": { $ref: "#/components/responses/IdResult" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/members/{id}/{resource}/{itemId}:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { $ref: "#/components/parameters/MemberResource" }
+      - { name: itemId, in: path, required: true, schema: { type: string } }
+    delete:
+      operationId: deleteMemberItem
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      parameters:
+        - { name: plan, in: query, description: Plan-ID (nur bei `logs`), schema: { type: string } }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ Admin: Check-in
+  /admin/checkins:
+    get:
+      operationId: listCheckins
+      tags: [admin]
+      summary: Check-ins eines Tages (Standard heute), offene zuerst
+      security: [{ adminCookie: [] }]
+      parameters:
+        - { name: date, in: query, schema: { $ref: "#/components/schemas/Date" } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [checkins]
+                properties: { checkins: { type: array, items: { $ref: "#/components/schemas/AdminCheckin" } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: adminCheckin
+      tags: [admin]
+      summary: Kunden von Hand ein- oder auschecken (z. B. ohne Handy)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [memberId, action]
+              properties:
+                memberId: { type: string }
+                action: { type: string, enum: [in, out] }
+      responses:
+        "200": { $ref: "#/components/responses/Ok" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/checkin-stations:
+    get:
+      operationId: listCheckinStations
+      tags: [admin]
+      summary: Check-in-Stationen (NFC-Tags/QR-Codes), nur Chef
+      security: [{ adminCookie: [] }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [stations]
+                properties: { stations: { type: array, items: { $ref: "#/components/schemas/CheckinStation" } } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createCheckinStation
+      tags: [admin]
+      summary: Station anlegen; das Token wird nur jetzt einmal angezeigt (auf den NFC-Tag schreiben)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string } } }
+      responses:
+        "201": { $ref: "#/components/responses/CheckinStationWithToken" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/checkin-stations/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: updateCheckinStation
+      tags: [admin]
+      summary: Umbenennen, (de)aktivieren oder neues Token erzeugen (altes wird sofort ungültig)
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                active: { type: boolean }
+                rotateToken: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/CheckinStationWithToken" }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ Admin: Anfragen
+  /admin/orders:
+    get:
+      operationId: listAdminOrders
+      tags: [admin]
+      security: [{ adminCookie: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/OrderList" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /admin/orders/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    patch:
+      operationId: updateAdminOrder
+      tags: [admin]
+      summary: Status neu → bestaetigt → bereit → abgeholt | abgelehnt, interne Notiz
+      security: [{ adminCookie: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { status: { $ref: "#/components/schemas/OrderStatus" }, internalNote: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [order], properties: { order: { $ref: "#/components/schemas/Order" } } }
+        default: { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    memberCookie: { type: apiKey, in: cookie, name: mpt_member }
+    adminCookie: { type: apiKey, in: cookie, name: mpt_admin }
+
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string } }
+    CollectionName: { name: name, in: path, required: true, schema: { $ref: "#/components/schemas/CollectionName" } }
+    MemberResource: { name: resource, in: path, required: true, schema: { $ref: "#/components/schemas/MemberResource" } }
+
+  responses:
+    Error:
+      description: Fehler
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    Ok:
+      description: OK
+      content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } }
+    OkWithSession:
+      description: Angemeldet, Sitzungs-Cookie gesetzt
+      headers:
+        Set-Cookie: { schema: { type: string }, description: "mpt_member bzw. mpt_admin; HttpOnly; SameSite=Lax; Max-Age=…" }
+      content: { application/json: { schema: { $ref: "#/components/schemas/OkResult" } } }
+    CheckinStatus:
+      description: OK
+      content: { application/json: { schema: { $ref: "#/components/schemas/CheckinStatus" } } }
+    CheckinStationWithToken:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [station]
+            properties:
+              station: { $ref: "#/components/schemas/CheckinStation" }
+              token: { type: string, description: "Nur beim Anlegen bzw. nach rotateToken; wird nicht gespeichert" }
+    IdResult:
+      description: Angelegt bzw. gespeichert
+      content:
+        application/json:
+          schema: { type: object, required: [id], properties: { id: { type: string } } }
+    AppointmentList:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [appointments]
+            properties: { appointments: { type: array, items: { $ref: "#/components/schemas/Appointment" } } }
+    AppointmentOne:
+      description: OK
+      content:
+        application/json:
+          schema: { type: object, required: [appointment], properties: { appointment: { $ref: "#/components/schemas/Appointment" } } }
+    OrderList:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [orders]
+            properties: { orders: { type: array, items: { $ref: "#/components/schemas/Order" } } }
+    AdminAccountOne:
+      description: OK
+      content:
+        application/json:
+          schema: { type: object, required: [account], properties: { account: { $ref: "#/components/schemas/AdminAccount" } } }
+
+  schemas:
+    # ---------------------------------------------------------- Allgemein
+    Error:
+      type: object
+      required: [error]
+      properties: { error: { type: string, example: Bitte melde dich an. } }
+    ContactError:
+      type: object
+      required: [ok, error]
+      properties: { ok: { type: boolean, enum: [false] }, error: { type: string } }
+    OkResult:
+      type: object
+      required: [ok]
+      properties: { ok: { type: boolean, enum: [true] } }
+    AnyObject:
+      type: object
+      additionalProperties: true
+    Date: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$', example: "2026-11-23" }
+    Time: { type: string, pattern: '^\d{2}:\d{2}$', example: "18:00" }
+    PasswordChange:
+      type: object
+      required: [current, new]
+      properties: { current: { type: string }, new: { type: string, minLength: 8 } }
+
+    # ---------------------------------------------------------- Sitzung
+    Role: { type: string, enum: [customer, admin] }
+    Session:
+      type: object
+      required: [memberId, name, firstName, email, role]
+      properties:
+        memberId: { type: string }
+        name: { type: string }
+        firstName: { type: string }
+        email: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+    AdminRole:
+      type: string
+      enum: [owner, trainer]
+      description: "owner = Chef (alles), trainer = Trainer/Mitarbeiter (Grundrechte plus freigegebene Rechte)"
+    AdminPermission:
+      type: string
+      enum: [content, news, shop]
+      description: "Zusatzrechte für Trainer: content = Website-Inhalte und Einstellungen, news = News senden, shop = Shop-Anfragen und Produkte. Chef hat immer alle."
+    AdminSession:
+      type: object
+      required: [id, username, name, mustChangePassword, role, permissions]
+      properties:
+        id: { type: string }
+        username: { type: string }
+        name: { type: string }
+        mustChangePassword: { type: boolean }
+        role: { $ref: "#/components/schemas/AdminRole" }
+        permissions: { type: array, items: { $ref: "#/components/schemas/AdminPermission" }, description: Wirksame Rechte (beim Chef alle) }
+    AdminAccount:
+      type: object
+      required: [id, username, name, active, createdAt, mustChangePassword, role, permissions]
+      properties:
+        id: { type: string }
+        username: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+        createdAt: { type: string }
+        mustChangePassword: { type: boolean, description: Initialpasswort noch nicht geändert }
+        role: { $ref: "#/components/schemas/AdminRole" }
+        permissions: { type: array, items: { $ref: "#/components/schemas/AdminPermission" } }
+
+    # ---------------------------------------------------------- Pläne & Messungen
+    Exercise:
+      type: object
+      required: [id, group, name, sets, reps, tempo, rest]
+      properties:
+        id: { type: string }
+        group: { type: string, description: "Einheit auf dem Papierbogen: A1/A2 = Supersatz" }
+        name: { type: string }
+        sets: { type: number }
+        reps: { type: string, description: "Text: „6-8“, „30s“" }
+        tempo: { type: string }
+        rest: { type: number, description: Pause in Sekunden }
+        note: { type: string }
+    PlanDay:
+      type: object
+      required: [id, name, exercises]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        exercises: { type: array, items: { $ref: "#/components/schemas/Exercise" } }
+    SetValue:
+      type: object
+      description: Ein Satz. Nur ausgefüllte Felder werden gespeichert.
+      properties:
+        reps: { type: number, nullable: true }
+        kg: { type: number, nullable: true }
+        sec: { type: number, nullable: true, description: Zeit in Sekunden }
+        m: { type: number, nullable: true, description: Distanz in Metern }
+        kcal: { type: number, nullable: true }
+    CheckinStatus:
+      type: object
+      required: [checkedIn, since, canLog, reason]
+      properties:
+        checkedIn: { type: boolean }
+        since: { type: string, nullable: true, description: Zeitpunkt des Check-ins (ISO) }
+        canLog: { type: boolean, description: Darf der Kunde gerade selbst eintragen? }
+        reason: { type: string, nullable: true, description: "Warum nicht (Text für die Anzeige)" }
+    MemberLogInput:
+      type: object
+      required: [planId, dayId, date]
+      properties:
+        id: { type: string, description: Nur beim Ändern eines eigenen Eintrags }
+        planId: { type: string }
+        dayId: { type: string }
+        date: { $ref: "#/components/schemas/Date" }
+        note: { type: string }
+        sets:
+          type: object
+          description: Übungs-ID → Sätze
+          additionalProperties: { type: array, items: { $ref: "#/components/schemas/SetValue" } }
+    AdminCheckin:
+      type: object
+      required: [id, memberId, memberName, checkedInAt, checkedOutAt, source, outSource, station]
+      properties:
+        id: { type: string }
+        memberId: { type: string }
+        memberName: { type: string }
+        checkedInAt: { type: string }
+        checkedOutAt: { type: string, nullable: true }
+        source: { type: string, enum: [station, staff] }
+        outSource: { type: string, nullable: true, enum: [member, staff, auto, null] }
+        station: { type: string, nullable: true, description: Name der Station }
+    CheckinStation:
+      type: object
+      required: [id, name, active, createdAt, lastUsedAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+        createdAt: { type: string }
+        lastUsedAt: { type: string, nullable: true }
+    TrainingLog:
+      type: object
+      required: [id, dayId, date, sets]
+      properties:
+        id: { type: string }
+        dayId: { type: string }
+        date: { type: string }
+        note: { type: string }
+        enteredBy: { type: string, enum: [admin, member], description: "Wer eingetragen hat; Kunden können nur eigene Einträge ändern" }
+        sets:
+          type: object
+          description: Übungs-ID → Sätze
+          additionalProperties: { type: array, items: { $ref: "#/components/schemas/SetValue" } }
+    Plan:
+      type: object
+      required: [id, title, status, start, end, days, logs]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        status: { type: string, enum: [active, done] }
+        start: { type: string }
+        end: { type: string, nullable: true }
+        goal: { type: string }
+        note: { type: string }
+        days: { type: array, items: { $ref: "#/components/schemas/PlanDay" } }
+        logs: { type: array, items: { $ref: "#/components/schemas/TrainingLog" } }
+    Measurement:
+      type: object
+      required: [id, date]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        weight: { type: number, nullable: true, description: kg }
+        leanMass: { type: number, nullable: true, description: Magermasse in kg }
+        bodyfat: { type: number, nullable: true, description: Körperfett in % }
+        skinfolds: { type: object, additionalProperties: { type: number }, description: mm }
+        girths: { type: object, additionalProperties: { type: number }, description: cm }
+        note: { type: string }
+
+    # ---------------------------------------------------------- Kunde
+    MemberProfile:
+      type: object
+      required: [id, role, name, email, phone, active, tariff, groups, createdAt]
+      properties:
+        id: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        active: { type: boolean }
+        tariff: { type: string, description: "Tarif für Buchungsbeschränkungen (B-7), z. B. kleingruppe, pt, testphase" }
+        groups: { type: array, items: { type: string } }
+        createdAt: { type: string }
+        nextMeasurementDue: { type: string, nullable: true, description: Fälligkeit der nächsten Messung (YYYY-MM-DD) }
+    MemberMe:
+      type: object
+      required: [member, bookings, appointments, orders, plans, measurements, recap, attendedCount30d, news]
+      properties:
+        member: { $ref: "#/components/schemas/MemberProfile" }
+        bookings: { type: array, items: { $ref: "#/components/schemas/Booking" } }
+        appointments: { type: array, items: { $ref: "#/components/schemas/Appointment" } }
+        orders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        plans: { type: array, items: { $ref: "#/components/schemas/Plan" } }
+        measurements: { type: array, items: { $ref: "#/components/schemas/Measurement" } }
+        recap: { $ref: "#/components/schemas/RecapState" }
+        attendedCount30d: { type: integer }
+        news: { type: array, items: { $ref: "#/components/schemas/NewsItem" } }
+        checkups: { type: array, items: { $ref: "#/components/schemas/MemberCheckup" }, description: "Check-ups aus Kundensicht (ohne interne Notizen), neueste zuerst" }
+        checkupPoints: { type: array, items: { $ref: "#/components/schemas/CheckupPoint" }, description: "Screen-Punkte aus den Einstellungen" }
+    MemberCheckup:
+      type: object
+      required: [id, date, flags, customerNote]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        measurementId: { type: string, nullable: true }
+        planId: { type: string, nullable: true }
+        flags: { type: array, items: { type: string }, description: "IDs der auffälligen Screen-Punkte (alle anderen gelten als bestanden)" }
+        customerNote: { type: string, description: "Notiz des Coachs für den Kunden" }
+
+    # ---------------------------------------------------------- Buchung
+    BookingStatus: { type: string, enum: [booked, waitlist, cancelled] }
+    Participant:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        memberId: { type: string, nullable: true }
+    Booking:
+      type: object
+      required: [id, courseId, date, start, title, memberId, name, email, status, seriesId, createdAt, cancelledAt, by]
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        date: { type: string }
+        start: { type: string }
+        title: { type: string }
+        memberId: { type: string, nullable: true }
+        name: { type: string }
+        email: { type: string }
+        status: { $ref: "#/components/schemas/BookingStatus" }
+        seriesId: { type: string, nullable: true }
+        createdAt: { type: string }
+        cancelledAt: { type: string, nullable: true }
+        by: { type: string, enum: [member, admin] }
+        attended: { type: boolean, nullable: true, description: "null/fehlt = nicht erfasst" }
+        participants: { type: array, items: { $ref: "#/components/schemas/Participant" } }
+        lateCancel: { type: boolean, description: "Späte Absage (nach der Frist): Platz frei, zählt als teilgenommen" }
+    SlotOverride:
+      type: object
+      required: [courseId, date, spots]
+      properties:
+        courseId: { type: string }
+        date: { type: string }
+        spots: { type: integer }
+    Allowed:
+      type: object
+      description: B-7. Leer = offen für alle.
+      properties:
+        tariffs: { type: array, items: { type: string } }
+        groups: { type: array, items: { type: string } }
+        memberIds: { type: array, items: { type: string } }
+    Slot:
+      type: object
+      required: [courseId, date, start, spots, booked, waitlist, past, closed, bookable, restricted, allowed]
+      properties:
+        courseId: { type: string }
+        date: { type: string }
+        start: { type: string }
+        spots: { type: integer }
+        booked: { type: integer }
+        waitlist: { type: integer }
+        past: { type: boolean }
+        closed: { type: boolean }
+        bookable: { type: boolean }
+        restricted: { type: boolean }
+        allowed: { type: boolean }
+        mine: { type: string, enum: [booked, waitlist] }
+    BookRequest:
+      type: object
+      required: [courseId, date, weeks]
+      properties:
+        courseId: { type: string }
+        date: { type: string }
+        weeks: { type: integer, minimum: 1 }
+    BookResult:
+      type: object
+      required: [ok, created, skipped]
+      properties:
+        ok: { type: boolean, enum: [true] }
+        created:
+          type: array
+          items:
+            type: object
+            required: [id, date, status]
+            properties: { id: { type: string }, date: { type: string }, status: { $ref: "#/components/schemas/BookingStatus" } }
+        skipped:
+          type: array
+          items:
+            type: object
+            required: [date, reason]
+            properties: { date: { type: string }, reason: { type: string } }
+
+    # ---------------------------------------------------------- PT & Check-up
+    AppointmentType: { type: string, enum: [pt, checkup] }
+    AppointmentStatus: { type: string, enum: [requested, confirmed, declined, counter] }
+    TimeSlot:
+      type: object
+      required: [date, start]
+      properties: { date: { type: string }, start: { type: string } }
+    Appointment:
+      type: object
+      required: [id, memberId, name, email, type, status, preferred, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        memberId: { type: string }
+        name: { type: string }
+        email: { type: string }
+        type: { $ref: "#/components/schemas/AppointmentType" }
+        status: { $ref: "#/components/schemas/AppointmentStatus" }
+        preferred: { $ref: "#/components/schemas/TimeSlot" }
+        alternative: { allOf: [{ $ref: "#/components/schemas/TimeSlot" }], nullable: true }
+        note: { type: string }
+        proposal:
+          nullable: true
+          description: Gegenvorschlag des Admins (Status `counter`)
+          allOf:
+            - { $ref: "#/components/schemas/TimeSlot" }
+            - { type: object, properties: { note: { type: string } } }
+        confirmed: { allOf: [{ $ref: "#/components/schemas/TimeSlot" }], nullable: true }
+        declinedBy: { type: string, enum: [admin, member], nullable: true }
+        adminNote: { type: string }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+    AppointmentRequest:
+      type: object
+      required: [type, preferred]
+      properties:
+        type: { $ref: "#/components/schemas/AppointmentType" }
+        preferred: { $ref: "#/components/schemas/TimeSlot" }
+        alternative: { allOf: [{ $ref: "#/components/schemas/TimeSlot" }], nullable: true }
+        note: { type: string }
+    AppointmentRespond:
+      type: object
+      required: [id, action]
+      properties:
+        id: { type: string }
+        action: { type: string, enum: [accept, decline] }
+    AppointmentCreate:
+      type: object
+      required: [memberId, type, slot]
+      properties:
+        memberId: { type: string }
+        type: { $ref: "#/components/schemas/AppointmentType" }
+        slot: { $ref: "#/components/schemas/TimeSlot" }
+        note: { type: string }
+    AppointmentDecision:
+      oneOf:
+        - $ref: "#/components/schemas/AppointmentConfirm"
+        - $ref: "#/components/schemas/AppointmentDecline"
+        - $ref: "#/components/schemas/AppointmentCounter"
+      discriminator:
+        propertyName: action
+        mapping:
+          confirm: "#/components/schemas/AppointmentConfirm"
+          decline: "#/components/schemas/AppointmentDecline"
+          counter: "#/components/schemas/AppointmentCounter"
+    AppointmentConfirm:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [confirm] }
+        slot: { $ref: "#/components/schemas/TimeSlot" }
+        adminNote: { type: string }
+    AppointmentDecline:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [decline] }
+        adminNote: { type: string }
+    AppointmentCounter:
+      type: object
+      required: [action, slot]
+      properties:
+        action: { type: string, enum: [counter] }
+        slot: { $ref: "#/components/schemas/TimeSlot" }
+        note: { type: string }
+        adminNote: { type: string }
+
+    # ---------------------------------------------------------- Wochenrecap
+    RecapScoreKey: { type: string, enum: [training, schlaf, ernaehrung, energie] }
+    RecapScores:
+      type: object
+      description: Wert je Score-Bestandteil
+      required: [training, schlaf, ernaehrung, energie]
+      properties:
+        training: { type: number }
+        schlaf: { type: number }
+        ernaehrung: { type: number }
+        energie: { type: number }
+    RecapQuestion:
+      type: object
+      required: [id, type, label]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [yesno, scale, text] }
+        label: { type: string }
+        required: { type: boolean }
+        score: { allOf: [{ $ref: "#/components/schemas/RecapScoreKey" }], nullable: true }
+        section: { type: string }
+    RecapConfig:
+      type: object
+      required: [questions, scale, weights, maxSessions]
+      properties:
+        questions: { type: array, items: { $ref: "#/components/schemas/RecapQuestion" } }
+        scale:
+          type: object
+          required: [min, max, skip]
+          properties:
+            min: { type: number }
+            max: { type: number }
+            skip: { type: array, items: { type: number }, description: "z. B. [7]: Skala ohne 7" }
+        weights: { $ref: "#/components/schemas/RecapScores" }
+        maxSessions: { type: number, description: Maximal gewertete Trainingseinheiten pro Woche }
+    RecapAnswers:
+      type: object
+      description: Frage-ID → Antwort
+      additionalProperties:
+        oneOf: [{ type: number }, { type: boolean }, { type: string }]
+    RecapEntry:
+      type: object
+      required: [id, memberId, week, weekStart, answers, sessions, components, score, createdAt]
+      properties:
+        id: { type: string }
+        memberId: { type: string }
+        week: { type: string, example: 2026-W47 }
+        weekStart: { type: string, description: Montag der Woche }
+        answers: { $ref: "#/components/schemas/RecapAnswers" }
+        sessions: { type: number }
+        components: { $ref: "#/components/schemas/RecapScores" }
+        score: { type: number, description: MPT Performance Score 0–100 }
+        createdAt: { type: string }
+    RecapState:
+      type: object
+      required: [config, currentWeek, currentWeekStart, current, entries]
+      properties:
+        config: { $ref: "#/components/schemas/RecapConfig" }
+        currentWeek: { type: string }
+        currentWeekStart: { type: string }
+        current: { allOf: [{ $ref: "#/components/schemas/RecapEntry" }], nullable: true }
+        entries: { type: array, items: { $ref: "#/components/schemas/RecapEntry" } }
+
+    # ---------------------------------------------------------- Shop-Anfrage
+    OrderStatus: { type: string, enum: [neu, bestaetigt, bereit, abgeholt, abgelehnt] }
+    OrderItem:
+      type: object
+      required: [productId, name, variant, qty, price, sum]
+      properties:
+        productId: { type: string }
+        name: { type: string }
+        variant: { type: string }
+        qty: { type: number }
+        price: { type: number }
+        sum: { type: number }
+    Order:
+      type: object
+      required: [id, no, memberId, createdAt, status, customer, items, total]
+      properties:
+        id: { type: string }
+        no: { type: string }
+        memberId: { type: string, nullable: true }
+        createdAt: { type: string }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        customer:
+          type: object
+          required: [name, email, phone, note]
+          properties: { name: { type: string }, email: { type: string }, phone: { type: string }, note: { type: string } }
+        items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+        total: { type: number }
+        internalNote: { type: string, description: Nur Admin }
+        updatedAt: { type: string }
+    OrderRequest:
+      type: object
+      required: [items, consent]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [productId, qty]
+            properties: { productId: { type: string }, variant: { type: string }, qty: { type: number } }
+        customer:
+          type: object
+          properties: { name: { type: string }, email: { type: string }, phone: { type: string }, note: { type: string } }
+        consent: { type: boolean }
+    OrderResult:
+      type: object
+      required: [ok, no, total]
+      properties:
+        ok: { type: boolean, enum: [true] }
+        no: { type: string }
+        total: { type: number }
+    ShopProduct:
+      type: object
+      required: [id, name, variants, price, soldOut]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        variants: { type: array, items: { type: string } }
+        price: { type: number }
+        soldOut: { type: boolean }
+
+    # ---------------------------------------------------------- Admin
+    LegalTexts:
+      type: object
+      required: [impressum, datenschutz, agb, widerruf]
+      properties:
+        impressum: { type: string }
+        datenschutz: { type: string }
+        agb: { type: string }
+        widerruf: { type: string }
+    NewsAudience: { type: string, enum: [all, group, members] }
+    NewsItem:
+      type: object
+      required: [id, title, text, publishAt, audience]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        text: { type: string }
+        image: { type: string }
+        link: { type: string }
+        publishAt: { type: string, description: "Lokale Zeit YYYY-MM-DDTHH:mm; Vergangenheit = sofort sichtbar" }
+        audience: { $ref: "#/components/schemas/NewsAudience" }
+        groups: { type: array, items: { type: string } }
+        memberIds: { type: array, items: { type: string } }
+    CheckupPoint:
+      type: object
+      required: [id, label, group]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        group: { type: string, description: "z. B. Fußgelenk" }
+    CheckupFinding:
+      type: object
+      required: [flag, note]
+      properties:
+        flag: { type: boolean, description: auffällig }
+        note: { type: string }
+    CheckUp:
+      type: object
+      required: [id, date, screen, note, createdAt]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        measurementId: { type: string, nullable: true }
+        planId: { type: string, nullable: true }
+        screen: { type: object, additionalProperties: { $ref: "#/components/schemas/CheckupFinding" }, description: Punkt-ID → Befund }
+        note: { type: string, description: "Interne Notiz (nur Admin)" }
+        customerNote: { type: string, description: "Notiz für den Kunden, sichtbar im Kundenbereich" }
+        createdAt: { type: string }
+    AdminMember:
+      allOf:
+        - $ref: "#/components/schemas/MemberProfile"
+        - type: object
+          required: [notes, birthday, goal, trialStart, trialEnd, hasPassword, inviteOpen, selfTracking]
+          properties:
+            notes: { type: string, description: Interner Notizblock }
+            birthday: { type: string, nullable: true }
+            goal: { type: string }
+            trialStart: { type: string, nullable: true }
+            trialEnd: { type: string, nullable: true }
+            hasPassword: { type: boolean }
+            inviteOpen: { type: boolean }
+            selfTracking: { type: boolean, description: "Darf der Kunde sein Training selbst eintragen?" }
+    AdminMemberRow:
+      type: object
+      required: [id, name, email, phone, active, tariff, groups, nextMeasurementDue, hasPassword, trialEnd, lastSession]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        active: { type: boolean }
+        tariff: { type: string }
+        groups: { type: array, items: { type: string } }
+        nextMeasurementDue: { type: string, nullable: true }
+        hasPassword: { type: boolean }
+        trialEnd: { type: string, nullable: true }
+        lastSession: { type: string, nullable: true, description: Letzte Einheit (Buchung oder Log) }
+    AdminMemberDetail:
+      type: object
+      required: [member, plans, measurements, checkups, bookings, appointments, orders, recaps]
+      properties:
+        member: { $ref: "#/components/schemas/AdminMember" }
+        plans: { type: array, items: { $ref: "#/components/schemas/Plan" } }
+        measurements: { type: array, items: { $ref: "#/components/schemas/Measurement" } }
+        checkups: { type: array, items: { $ref: "#/components/schemas/CheckUp" } }
+        bookings: { type: array, items: { $ref: "#/components/schemas/Booking" } }
+        appointments: { type: array, items: { $ref: "#/components/schemas/Appointment" } }
+        orders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        recaps: { type: array, items: { $ref: "#/components/schemas/RecapEntry" } }
+    MemberInput:
+      type: object
+      description: Stammdaten eines Kunden (alle Felder optional)
+      properties:
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        birthday: { type: string, nullable: true }
+        goal: { type: string }
+        active: { type: boolean }
+        tariff: { type: string }
+        groups: { type: array, items: { type: string } }
+        trialStart: { type: string, nullable: true }
+        trialEnd: { type: string, nullable: true }
+        notes: { type: string }
+        nextMeasurementDue: { type: string, nullable: true }
+        selfTracking: { type: boolean, description: "false = nur der Trainer trägt Training ein" }
+    MemberResource: { type: string, enum: [plans, measurements, checkups, logs] }
+    AdminParticipant:
+      type: object
+      required: [bookingId, memberId, name, email, by, attended, createdAt]
+      properties:
+        bookingId: { type: string }
+        memberId: { type: string, nullable: true }
+        name: { type: string }
+        email: { type: string }
+        by: { type: string, enum: [member, admin] }
+        attended: { type: boolean, nullable: true }
+        createdAt: { type: string }
+    AdminSlot:
+      type: object
+      required: [courseId, title, date, start, trainer, category, spots, baseSpots, overridden, past, closed, restricted, participants, waitlist]
+      properties:
+        courseId: { type: string }
+        title: { type: string }
+        date: { type: string }
+        start: { type: string }
+        end: { type: string }
+        trainer: { type: string }
+        category: { type: string }
+        spots: { type: integer }
+        baseSpots: { type: integer }
+        overridden: { type: boolean }
+        past: { type: boolean }
+        closed: { type: boolean }
+        restricted: { type: boolean }
+        participants: { type: array, items: { $ref: "#/components/schemas/AdminParticipant" } }
+        waitlist: { type: array, items: { $ref: "#/components/schemas/AdminParticipant" } }
+    AdminBookRequest:
+      type: object
+      required: [courseId, date, memberId]
+      properties:
+        courseId: { type: string }
+        date: { type: string }
+        memberId: { type: string }
+        force: { type: boolean, description: "Darf die Platzzahl überschreiten (Standard false → Warteliste)" }
+    AttendanceValue: { type: string, enum: [attended, noshow, open] }
+    DashboardData:
+      type: object
+      required: [today, todayBookings, openAppointments, newOrders, measurementsDue]
+      properties:
+        today: { type: string }
+        todayBookings:
+          type: array
+          items:
+            type: object
+            required: [courseId, title, start, trainer, booked, spots, waitlist, closed]
+            properties:
+              courseId: { type: string }
+              title: { type: string }
+              start: { type: string }
+              trainer: { type: string }
+              booked: { type: integer }
+              spots: { type: integer }
+              waitlist: { type: integer }
+              closed: { type: boolean }
+        openAppointments: { type: array, items: { $ref: "#/components/schemas/Appointment" } }
+        newOrders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        measurementsDue:
+          type: array
+          items:
+            type: object
+            required: [memberId, name, due]
+            properties: { memberId: { type: string }, name: { type: string }, due: { type: string } }
+    SettingsSection: { type: string, enum: [studio, hours, seo, forms, legal, booking, appointments, recap, checkup, training] }
+    CollectionName: { type: string, enum: [courses, team, reviews, stories, posts, events, challenges, products, news] }
+
+    # ---------------------------------------------------------- Website: Einstellungen
+    ContactInfo:
+      type: object
+      required: [street, zip, city, phone, email]
+      properties:
+        street: { type: string }
+        zip: { type: string }
+        city: { type: string }
+        phone: { type: string }
+        email: { type: string }
+    OpeningRange:
+      type: array
+      description: "[von, bis]"
+      items: { type: string }
+      minItems: 2
+      maxItems: 2
+    HoursException:
+      type: object
+      required: [date]
+      properties:
+        date: { type: string }
+        closed: { type: boolean }
+        from: { type: string }
+        to: { type: string }
+        note: { type: string }
+    Hours:
+      type: object
+      required: [week]
+      properties:
+        week:
+          type: object
+          description: Schlüssel 0 (Sonntag) bis 6 (Samstag)
+          additionalProperties: { type: array, items: { $ref: "#/components/schemas/OpeningRange" } }
+        note: { type: string }
+        exceptions: { type: array, items: { $ref: "#/components/schemas/HoursException" } }
+    MeasurePoint:
+      type: object
+      required: [key, label]
+      properties: { key: { type: string }, label: { type: string } }
+    AppointmentTypeInfo:
+      type: object
+      required: [label, minutes]
+      properties: { label: { type: string }, minutes: { type: number }, text: { type: string } }
+    SiteSettings:
+      type: object
+      required: [name, short, tagline, accent, contact, social, header, hours, seo, booking, shop, measure, appointments, recap, legal, checkup]
+      properties:
+        name: { type: string }
+        short: { type: string }
+        tagline: { type: string }
+        accent: { type: string }
+        demoNote: { type: string }
+        contact: { $ref: "#/components/schemas/ContactInfo" }
+        social:
+          type: object
+          properties: { instagram: { type: string }, facebook: { type: string }, whatsapp: { type: string } }
+        header:
+          type: object
+          properties: { ctaLabel: { type: string }, ctaHref: { type: string }, memberLabel: { type: string } }
+        hours: { $ref: "#/components/schemas/Hours" }
+        seo:
+          type: object
+          required: [title, description]
+          properties: { title: { type: string }, description: { type: string }, image: { type: string } }
+        booking:
+          type: object
+          properties:
+            weeksAhead: { type: number }
+            maxSeries: { type: number }
+            cancelHours: { type: number }
+            recipients: { type: string }
+            waitlistAutoPromote: { type: boolean, description: "true = Warteliste rückt automatisch nach; false/fehlt (Standard) = Wartende werden benachrichtigt, wer zuerst bestätigt (erneut bucht), bekommt den Platz" }
+        shop:
+          type: object
+          properties: { pickupNote: { type: string }, currency: { type: string }, recipients: { type: string } }
+        measure:
+          type: object
+          required: [skinfolds, girths]
+          properties:
+            skinfolds: { type: array, items: { $ref: "#/components/schemas/MeasurePoint" } }
+            girths: { type: array, items: { $ref: "#/components/schemas/MeasurePoint" } }
+        appointments:
+          type: object
+          required: [types, minLeadHours, daysAhead]
+          properties:
+            types:
+              type: object
+              required: [pt, checkup]
+              properties:
+                pt: { $ref: "#/components/schemas/AppointmentTypeInfo" }
+                checkup: { $ref: "#/components/schemas/AppointmentTypeInfo" }
+            minLeadHours: { type: number }
+            daysAhead: { type: number }
+        recap: { $ref: "#/components/schemas/RecapConfig" }
+        legal: { $ref: "#/components/schemas/LegalTexts" }
+        checkup:
+          type: object
+          required: [points]
+          properties: { points: { type: array, items: { $ref: "#/components/schemas/CheckupPoint" } } }
+        training:
+          type: object
+          properties:
+            allowLogDuringSession: { type: boolean, description: "true = Kunden dürfen auch eingecheckt eintragen; false/fehlt (Phase 1) = erst nach dem Auschecken" }
+            autoCheckoutHours: { type: number, description: "Offene Check-ins gelten nach so vielen Stunden als ausgecheckt (Standard 3)" }
+    FormDef:
+      type: object
+      required: [id, name, fields]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        subjects: { type: array, items: { type: string } }
+        fields:
+          type: object
+          properties:
+            phone: { type: boolean }
+            company: { type: boolean }
+            employees: { type: boolean }
+            date: { type: boolean }
+            message: { type: boolean }
+        submitLabel: { type: string }
+        successText: { type: string }
+        recipients: { type: string }
+        autoReply: { type: string }
+
+    # ---------------------------------------------------------- Website: Sammlungen
+    Course:
+      type: object
+      required: [id, day, start, title, trainer, category, spots, booked]
+      properties:
+        id: { type: string }
+        day: { type: number, description: 0 = Sonntag … 6 = Samstag }
+        start: { type: string }
+        end: { type: string }
+        title: { type: string }
+        trainer: { type: string }
+        category: { type: string }
+        spots: { type: number }
+        booked: { type: number, description: Nur Fallback ohne Server; Belegung kommt aus /slots }
+        allowed: { $ref: "#/components/schemas/Allowed" }
+    TeamMember:
+      type: object
+      required: [id, name, role, bio]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { type: string }
+        bio: { type: string }
+        image: { type: string }
+        tags: { type: string, description: eine Zeile pro Tag }
+        hiring: { type: boolean }
+        fit: { type: string, enum: [cover, contain] }
+        focus: { type: string }
+    Review:
+      type: object
+      required: [id, name, rating, text, date]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        rating: { type: number }
+        text: { type: string }
+        date: { type: string }
+        source: { type: string }
+    Story:
+      type: object
+      required: [id, name, goal, duration, quote]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        goal: { type: string }
+        duration: { type: string }
+        quote: { type: string }
+        beforeImg: { type: string }
+        afterImg: { type: string }
+        stats: { type: string, description: eine Zeile pro Kennzahl }
+    Post:
+      type: object
+      required: [id, slug, title, excerpt, date, body]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        title: { type: string }
+        excerpt: { type: string }
+        cover: { type: string }
+        date: { type: string }
+        tags: { type: string }
+        readMin: { type: number }
+        seoTitle: { type: string }
+        seoDesc: { type: string }
+        status: { type: string, enum: [draft, published], description: fehlt = veröffentlicht }
+        body: { type: string }
+    GolfEvent:
+      type: object
+      required: [id, type, title, date, time, desc, price, spots, booked]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        title: { type: string }
+        date: { type: string }
+        time: { type: string }
+        desc: { type: string }
+        price: { type: string }
+        spots: { type: number }
+        booked: { type: number }
+        image: { type: string }
+    ChallengeEntry:
+      type: object
+      required: [name, value]
+      properties: { name: { type: string }, value: { type: number } }
+    Challenge:
+      type: object
+      required: [id, month, title, metric, entries]
+      properties:
+        id: { type: string }
+        month: { type: string, description: YYYY-MM }
+        title: { type: string }
+        icon: { type: string }
+        category: { type: string }
+        desc: { type: string }
+        metric: { type: string }
+        format: { type: string, enum: [number, time] }
+        unit: { type: string }
+        sort: { type: string, enum: [asc, desc] }
+        entries: { type: array, items: { $ref: "#/components/schemas/ChallengeEntry" } }
+    Product:
+      type: object
+      required: [id, name, price]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        price: { type: number, description: Nur für eingeloggte Mitglieder }
+        unit: { type: string }
+        image: { type: string }
+        desc: { type: string }
+        variants: { type: string }
+        badge: { type: string }
+        active: { type: boolean }
+        soldOut: { type: boolean }
+    PublicProduct:
+      type: object
+      description: Produkt für Gäste (ohne Preis)
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        category: { type: string }
+        price: { type: number }
+        unit: { type: string }
+        image: { type: string }
+        desc: { type: string }
+        variants: { type: string }
+        badge: { type: string }
+        active: { type: boolean }
+        soldOut: { type: boolean }
+    Collections:
+      type: object
+      required: [courses, team, reviews, stories, posts, events, challenges, products, news]
+      properties:
+        courses: { type: array, items: { $ref: "#/components/schemas/Course" } }
+        team: { type: array, items: { $ref: "#/components/schemas/TeamMember" } }
+        reviews: { type: array, items: { $ref: "#/components/schemas/Review" } }
+        stories: { type: array, items: { $ref: "#/components/schemas/Story" } }
+        posts: { type: array, items: { $ref: "#/components/schemas/Post" } }
+        events: { type: array, items: { $ref: "#/components/schemas/GolfEvent" } }
+        challenges: { type: array, items: { $ref: "#/components/schemas/Challenge" } }
+        products: { type: array, items: { $ref: "#/components/schemas/Product" } }
+        news: { type: array, items: { $ref: "#/components/schemas/NewsItem" } }
+    PublicCollections:
+      type: object
+      required: [courses, team, reviews, stories, posts, events, challenges, products]
+      properties:
+        courses: { type: array, items: { $ref: "#/components/schemas/Course" } }
+        team: { type: array, items: { $ref: "#/components/schemas/TeamMember" } }
+        reviews: { type: array, items: { $ref: "#/components/schemas/Review" } }
+        stories: { type: array, items: { $ref: "#/components/schemas/Story" } }
+        posts: { type: array, items: { $ref: "#/components/schemas/Post" } }
+        events: { type: array, items: { $ref: "#/components/schemas/GolfEvent" } }
+        challenges: { type: array, items: { $ref: "#/components/schemas/Challenge" } }
+        products: { type: array, items: { $ref: "#/components/schemas/PublicProduct" } }
+
+    # ---------------------------------------------------------- Website: Seiten & Blöcke
+    Page:
+      type: object
+      required: [id, slug, title, blocks]
+      properties:
+        id: { type: string }
+        slug: { type: string, description: "'' = Startseite" }
+        title: { type: string }
+        nav: { type: boolean }
+        seo:
+          type: object
+          properties: { title: { type: string }, description: { type: string } }
+        blocks: { type: array, items: { $ref: "#/components/schemas/Block" } }
+    SiteData:
+      type: object
+      required: [settings, forms, pages, collections]
+      properties:
+        version: { type: number }
+        settings: { $ref: "#/components/schemas/SiteSettings" }
+        forms: { type: array, items: { $ref: "#/components/schemas/FormDef" } }
+        pages: { type: array, items: { $ref: "#/components/schemas/Page" } }
+        collections: { $ref: "#/components/schemas/Collections" }
+    PublicSiteData:
+      type: object
+      description: SiteData für Gäste (Produkte ohne Preis, ohne News)
+      required: [settings, forms, pages, collections]
+      properties:
+        version: { type: number }
+        settings: { $ref: "#/components/schemas/SiteSettings" }
+        forms: { type: array, items: { $ref: "#/components/schemas/FormDef" } }
+        pages: { type: array, items: { $ref: "#/components/schemas/Page" } }
+        collections: { $ref: "#/components/schemas/PublicCollections" }
+    ContactRequest:
+      type: object
+      required: [formId, fields, consent]
+      properties:
+        formId: { type: string }
+        fields: { type: object, additionalProperties: { type: string } }
+        consent: { type: boolean }
+        website: { type: string, description: "Honeypot: muss leer bleiben" }
+
+    Block:
+      oneOf:
+        - $ref: "#/components/schemas/HeroBlock"
+        - $ref: "#/components/schemas/MarqueeBlock"
+        - $ref: "#/components/schemas/UspBlock"
+        - $ref: "#/components/schemas/OffersBlock"
+        - $ref: "#/components/schemas/ScheduleBlock"
+        - $ref: "#/components/schemas/PricingBlock"
+        - $ref: "#/components/schemas/TeamBlock"
+        - $ref: "#/components/schemas/ReviewsBlock"
+        - $ref: "#/components/schemas/HoursBlock"
+        - $ref: "#/components/schemas/StoriesBlock"
+        - $ref: "#/components/schemas/InstagramBlock"
+        - $ref: "#/components/schemas/BlogBlock"
+        - $ref: "#/components/schemas/TextMediaBlock"
+        - $ref: "#/components/schemas/StepsBlock"
+        - $ref: "#/components/schemas/EventsBlock"
+        - $ref: "#/components/schemas/LeaderboardBlock"
+        - $ref: "#/components/schemas/GiftBlock"
+        - $ref: "#/components/schemas/CtaBlock"
+        - $ref: "#/components/schemas/ContactBlock"
+        - $ref: "#/components/schemas/ShopBlock"
+        - $ref: "#/components/schemas/GalleryBlock"
+      discriminator:
+        propertyName: type
+        mapping:
+          hero: "#/components/schemas/HeroBlock"
+          marquee: "#/components/schemas/MarqueeBlock"
+          usp: "#/components/schemas/UspBlock"
+          offers: "#/components/schemas/OffersBlock"
+          schedule: "#/components/schemas/ScheduleBlock"
+          pricing: "#/components/schemas/PricingBlock"
+          team: "#/components/schemas/TeamBlock"
+          reviews: "#/components/schemas/ReviewsBlock"
+          hours: "#/components/schemas/HoursBlock"
+          stories: "#/components/schemas/StoriesBlock"
+          instagram: "#/components/schemas/InstagramBlock"
+          blog: "#/components/schemas/BlogBlock"
+          textmedia: "#/components/schemas/TextMediaBlock"
+          steps: "#/components/schemas/StepsBlock"
+          events: "#/components/schemas/EventsBlock"
+          leaderboard: "#/components/schemas/LeaderboardBlock"
+          gift: "#/components/schemas/GiftBlock"
+          cta: "#/components/schemas/CtaBlock"
+          contact: "#/components/schemas/ContactBlock"
+          shop: "#/components/schemas/ShopBlock"
+          gallery: "#/components/schemas/GalleryBlock"
+
+    # Jeder Block: id, type, variant, hidden?, props
+    HeroBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [hero] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/HeroProps" } }
+    MarqueeBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [marquee] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/MarqueeProps" } }
+    UspBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [usp] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/UspProps" } }
+    OffersBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [offers] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/OffersProps" } }
+    ScheduleBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [schedule] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/ScheduleProps" } }
+    PricingBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [pricing] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/PricingProps" } }
+    TeamBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [team] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/TeamProps" } }
+    ReviewsBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [reviews] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/ReviewsProps" } }
+    HoursBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [hours] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/HoursProps" } }
+    StoriesBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [stories] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/StoriesProps" } }
+    InstagramBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [instagram] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/InstagramProps" } }
+    BlogBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [blog] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/BlogProps" } }
+    TextMediaBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [textmedia] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/TextMediaProps" } }
+    StepsBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [steps] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/StepsProps" } }
+    EventsBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [events] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/EventsProps" } }
+    LeaderboardBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [leaderboard] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/LeaderboardProps" } }
+    GiftBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [gift] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/GiftProps" } }
+    CtaBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [cta] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/CtaProps" } }
+    ContactBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [contact] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/ContactProps" } }
+    ShopBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [shop] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/ShopProps" } }
+    GalleryBlock:
+      type: object
+      required: [id, type, variant, props]
+      properties: { id: { type: string }, type: { type: string, enum: [gallery] }, variant: { type: string }, hidden: { type: boolean }, props: { $ref: "#/components/schemas/GalleryProps" } }
+
+    # Block-Props. Gemeinsamer Kopf (eyebrow, title, text) ist in jedem Props-Schema enthalten.
+    HeroProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        image: { type: string }
+        cta1Label: { type: string }
+        cta1Href: { type: string }
+        cta2Label: { type: string }
+        cta2Href: { type: string }
+        showStatus: { type: boolean }
+    MarqueeProps:
+      type: object
+      properties: { items: { type: array, items: { type: string } } }
+    UspProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        items:
+          type: array
+          items: { type: object, required: [title, text], properties: { title: { type: string }, text: { type: string } } }
+    OffersProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            required: [title, text]
+            properties:
+              title: { type: string }
+              text: { type: string }
+              meta: { type: string }
+              image: { type: string }
+              tag: { type: string }
+              href: { type: string }
+        tags: { type: array, items: { type: string } }
+    ScheduleProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        days: { type: array, items: { type: number } }
+        category: { type: string }
+        formId: { type: string }
+    PricingItem:
+      type: object
+      required: [name, price]
+      properties:
+        name: { type: string }
+        price: { type: string }
+        unit: { type: string }
+        old: { type: string }
+        pricePrefix: { type: string, description: "Freitext vor dem Preis, z. B. „ab“" }
+        badge: { type: string }
+        features: { type: string, description: eine Zeile pro Merkmal }
+        ctaLabel: { type: string }
+        ctaHref: { type: string }
+        highlight: { type: boolean }
+    PricingProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/PricingItem" } }
+        codes:
+          type: array
+          items: { type: object, required: [code, text], properties: { code: { type: string }, text: { type: string } } }
+        note: { type: string }
+        featuresTitle: { type: string, description: "z. B. „Was bekommst du?“" }
+    TeamProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, limit: { type: number } }
+    ReviewsProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, link: { type: string } }
+    HoursProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string } }
+    StoriesProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, limit: { type: number } }
+    InstagramProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        link: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            required: [image]
+            properties: { image: { type: string }, caption: { type: string }, type: { type: string }, href: { type: string } }
+    BlogProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, limit: { type: number }, tag: { type: string } }
+    TextMediaProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        image: { type: string }
+        bullets: { type: array, items: { type: string } }
+        ctaLabel: { type: string }
+        ctaHref: { type: string }
+    StepsProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        items:
+          type: array
+          items:
+            type: object
+            required: [title, text]
+            properties: { title: { type: string }, text: { type: string }, meta: { type: string } }
+    EventsProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, type: { type: string }, formId: { type: string } }
+    LeaderboardProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        challengeIds: { type: array, items: { type: string } }
+        challengeId: { type: string }
+        topN: { type: number }
+    GiftProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        image: { type: string }
+        amounts: { type: array, items: { type: string } }
+        ctaLabel: { type: string }
+    CtaProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, ctaLabel: { type: string }, ctaHref: { type: string } }
+    ContactProps:
+      type: object
+      properties:
+        eyebrow: { type: string }
+        title: { type: string }
+        text: { type: string }
+        formId: { type: string }
+        showHours: { type: boolean }
+        showInfo: { type: boolean }
+    ShopProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, category: { type: string }, limit: { type: number } }
+    GalleryProps:
+      type: object
+      properties: { eyebrow: { type: string }, title: { type: string }, text: { type: string }, images: { type: array, items: { type: string } } }

@@ -1,0 +1,8 @@
+# oapi-codegen: openapi.yaml → Go (Modelle, chi-Router, Strict-Server-Interface, eingebettete Spec)
+package: apigen
+output: internal/apigen/api.gen.go
+generate:
+  models: true
+  chi-server: true
+  strict-server: true
+  embedded-spec: true
